@@ -6,7 +6,7 @@
         "contact": {},
         "version": "1.0"
     },
-    "host": "engine-nwu3.onrender.com",
+    "host": "127.0.0.1:7777",
     "basePath": "/",
     "paths": {
         "/v1/account": {
@@ -5082,14 +5082,16 @@
                 "content": {
                     "type": "array",
                     "items": {
-                        "type": "integer"
+                        "type": "integer",
+                        "format": "int32"
                     }
                 },
                 "fileName": {
                     "type": "string"
                 },
                 "fileSize": {
-                    "type": "integer"
+                    "type": "integer",
+                    "format": "int64"
                 }
             }
         },

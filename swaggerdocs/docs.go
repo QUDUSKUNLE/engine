@@ -5088,14 +5088,16 @@ const docTemplate = `{
                 "content": {
                     "type": "array",
                     "items": {
-                        "type": "integer"
+                        "type": "integer",
+                        "format": "int32"
                     }
                 },
                 "fileName": {
                     "type": "string"
                 },
                 "fileSize": {
-                    "type": "integer"
+                    "type": "integer",
+                    "format": "int64"
                 }
             }
         },
@@ -6724,7 +6726,7 @@ const docTemplate = `{
 // SwaggerInfo holds exported Swagger Info so clients can modify it
 var SwaggerInfo = &swag.Spec{
 	Version:          "1.0",
-	Host:             "engine-nwu3.onrender.com",
+	Host:             "127.0.0.1:7777",
 	BasePath:         "/",
 	Schemes:          []string{},
 	Title:            "Diagnoxix AI",
