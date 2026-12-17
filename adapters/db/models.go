@@ -1079,6 +1079,19 @@ type PasswordResetToken struct {
 	CreatedAt pgtype.Timestamptz `db:"created_at" json:"created_at"`
 }
 
+type PatientConsent struct {
+	ID            string             `db:"id" json:"id"`
+	PatientID     string             `db:"patient_id" json:"patient_id"`
+	ConsentType   string             `db:"consent_type" json:"consent_type"`
+	Purpose       string             `db:"purpose" json:"purpose"`
+	Granted       bool               `db:"granted" json:"granted"`
+	PolicyVersion string             `db:"policy_version" json:"policy_version"`
+	Channel       string             `db:"channel" json:"channel"`
+	GrantedAt     pgtype.Timestamptz `db:"granted_at" json:"granted_at"`
+	WithdrawnAt   pgtype.Timestamptz `db:"withdrawn_at" json:"withdrawn_at"`
+	CreatedAt     pgtype.Timestamptz `db:"created_at" json:"created_at"`
+}
+
 type Payment struct {
 	ID                 string             `db:"id" json:"id"`
 	AppointmentID      string             `db:"appointment_id" json:"appointment_id"`
