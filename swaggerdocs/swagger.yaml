@@ -332,11 +332,13 @@ definitions:
     properties:
       content:
         items:
+          format: int32
           type: integer
         type: array
       fileName:
         type: string
       fileSize:
+        format: int64
         type: integer
     type: object
   domain.GetPaymentDTO:
@@ -1503,7 +1505,7 @@ definitions:
       value:
         type: string
     type: object
-host: engine-nwu3.onrender.com
+host: 127.0.0.1:7777
 info:
   contact: {}
   description: Diagnoxix AI API

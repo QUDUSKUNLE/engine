@@ -19,7 +19,6 @@ kubernetes/secrets/
 *.key
 *.crt
 .air_tmp
-*.sql
 diagnoxix
 CACHING_IMPLEMENTATION_GUIDE.md
 FINAL_REVIEW_AND_RECOMMENDATIONS.md
@@ -37,6 +36,5 @@ MEDICUE_MOBILE_PRODUCT_STATEMENT.md
 
 
 main
-adapters/db/seeds/
-# .gitignore
+adapters/db/seeds/*
 .vscode/mcp.json
