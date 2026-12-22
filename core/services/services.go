@@ -71,7 +71,21 @@ func ServicesAdapter(
 		BaseURL:   connection.PAYSTACK_BASE_URL,
 	})
 
-	webhookService := webhook.NewWhatsappAdapter(&webhook.WhatsappConfig{})
+	accessToken := connection.META_ACCESS_TOKEN
+	if accessToken == "" {
+		accessToken = connection.WHATSAPP_ACCESS_TOKEN
+	}
+	graphVersion := connection.META_GRAPH_API_VERSION
+	if graphVersion == "" {
+		graphVersion = "v22.0"
+	}
+	webhookService := webhook.NewWhatsappAdapter(&webhook.WhatsappConfig{
+		APIKey:        accessToken,
+		VerifyToken:   connection.META_VERIFY_TOKEN,
+		AppSecret:     connection.META_APP_SECRET,
+		PhoneNumberID: connection.META_PHONE_NUMBER_ID,
+		GraphVersion:  graphVersion,
+	})
 
 	// AI Adapter
 	aiAdaptor := ai.NewAIAdaptor(
@@ -110,7 +124,7 @@ func ServicesAdapter(
 		filePort:         ex.NewLocalFileService(),
 		Reminder:         Reminder,
 		// Webhook Service
-		webhookService:   webhookService,
+		webhookService: webhookService,
 	}
 }
 
