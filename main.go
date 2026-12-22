@@ -29,7 +29,7 @@ import (
 // @title Diagnoxix AI
 // @version 1.0
 // @description Diagnoxix AI API
-// @host engine-nwu3.onrender.com
+// @host 127.0.0.1:7777
 // @BasePath /
 func main() {
 	// Initialize logger with custom configuration
