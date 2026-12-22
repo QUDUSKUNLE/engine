@@ -20,10 +20,11 @@ func RoutesAdaptor(public *echo.Group, handler *handlers.HTTPHandler) *echo.Grou
 	AvailabilityRoutes(public, handler)
 	AIRoutes(public, handler)
 	CacheRoutes(public, handler)
-	
+	WebhookRoutes(public, handler)
+
 	// WebSocket routes (separate group for ws prefix)
 	wsGroup := public.Group("/ws")
 	WebSocketRoutes(wsGroup, handler)
-	
+
 	return public
 }

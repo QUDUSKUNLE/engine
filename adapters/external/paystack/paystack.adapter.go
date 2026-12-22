@@ -61,9 +61,9 @@ type (
 	}
 )
 
-func NewPaystackAdapter(con *PaystackConfig) *PaystackAdapter {
+func NewPaystackAdapter(config *PaystackConfig) *PaystackAdapter {
 	return &PaystackAdapter{
-		config: con,
+		config: config,
 	}
 }
 

@@ -68,39 +68,31 @@ func AuthRoutes(group *echo.Group, handler *handlers.HTTPHandler) {
 			description: "Resend verification",
 		},
 		{
-			method:  http.MethodGet,
-			path:    "/verify_email",
-			handler: handler.VerifyEmail,
-			factory: func() interface{} {
-				return &domain.EmailVerificationDTO{}
-			},
+			method:      http.MethodGet,
+			path:        "/verify_email",
+			handler:     handler.VerifyEmail,
+			factory:     func() interface{} { return &domain.EmailVerificationDTO{} },
 			description: "Verify email",
 		},
 		{
-			method:  http.MethodPut,
-			path:    "/account/profile",
-			handler: handler.UpdateProfile,
-			factory: func() interface{} {
-				return &domain.UpdateUserProfileDTO{}
-			},
+			method:      http.MethodPut,
+			path:        "/account/profile",
+			handler:     handler.UpdateProfile,
+			factory:     func() interface{} { return &domain.UpdateUserProfileDTO{} },
 			description: "Update user profile",
 		},
 		{
-			method:  http.MethodGet,
-			path:    "/account/profile",
-			handler: handler.GetProfile,
-			factory: func() interface{} {
-				return &domain.GetProfileDTO{}
-			},
+			method:      http.MethodGet,
+			path:        "/account/profile",
+			handler:     handler.GetProfile,
+			factory:     func() interface{} { return &domain.GetProfileDTO{} },
 			description: "Get a user profile",
 		},
 		{
-			method:  http.MethodGet,
-			path:    "/managers",
-			handler: handler.ListManagersByAdmin,
-			factory: func() interface{} {
-				return &domain.GetManagerDTO{}
-			},
+			method:      http.MethodGet,
+			path:        "/managers",
+			handler:     handler.ListManagersByAdmin,
+			factory:     func() interface{} { return &domain.GetManagerDTO{} },
 			description: "List managers",
 		},
 	}

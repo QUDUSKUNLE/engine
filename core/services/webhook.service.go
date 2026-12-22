@@ -1,0 +1,73 @@
+package services
+
+import (
+	"crypto/hmac"
+	"encoding/json"
+	"io"
+	"net/http"
+
+	"github.com/labstack/echo/v4"
+)
+
+func (s *ServicesHandler) MetaVerification(ctx echo.Context) error {
+	mode := ctx.QueryParam("hub.mode")
+	token := ctx.QueryParam("hub.verify_token")
+	challenge := ctx.QueryParam("hub.challenge")
+	verifyToken := s.webhookService.VerifyToken()
+
+	if mode != "subscribe" ||
+		verifyToken == "" ||
+		!hmac.Equal(
+			[]byte(token),
+			[]byte(verifyToken),
+		) {
+		return ctx.NoContent(http.StatusForbidden)
+	}
+	return ctx.String(http.StatusOK, challenge)
+}
+
+func (s *ServicesHandler) ReceiveWhatsAppMessage(ctx echo.Context) error {
+	payload, err := io.ReadAll(ctx.Request().Body)
+	if err != nil {
+		return ctx.JSON(http.StatusBadRequest, map[string]interface{}{"success": false, "error": "unable to read webhook payload"})
+	}
+	if !s.webhookService.VerifySignature(payload, ctx.Request().Header.Get("X-Hub-Signature-256")) {
+		return ctx.JSON(http.StatusForbidden, map[string]interface{}{"success": false, "error": "invalid webhook signature"})
+	}
+	if _, err := s.webhookService.ReceiveMessage(payload); err != nil {
+		return ctx.JSON(http.StatusBadRequest, map[string]interface{}{"success": false, "error": "invalid webhook payload"})
+	}
+	return ctx.JSON(http.StatusOK, map[string]interface{}{"success": true})
+}
+
+func (s *ServicesHandler) SendWhatsAppMessage(ctx echo.Context) error {
+	var request struct {
+		PhoneNumber string `json:"phone_number"`
+		To          string `json:"to"`
+		Message     string `json:"message"`
+		Text        string `json:"text"`
+	}
+	if err := json.NewDecoder(ctx.Request().Body).Decode(&request); err != nil {
+		return ctx.JSON(http.StatusBadRequest, map[string]interface{}{"success": false, "error": "invalid request payload"})
+	}
+	if request.PhoneNumber == "" {
+		request.PhoneNumber = request.To
+	}
+	if request.Message == "" {
+		request.Message = request.Text
+	}
+	if request.PhoneNumber == "" || request.Message == "" {
+		return ctx.JSON(http.StatusBadRequest, map[string]interface{}{"success": false, "error": "phone_number (or to) and message (or text) are required"})
+	}
+	if err := s.webhookService.SendMessage(request.PhoneNumber, request.Message); err != nil {
+		return ctx.JSON(http.StatusBadGateway, map[string]interface{}{"success": false, "error": err.Error()})
+	}
+	return ctx.JSON(http.StatusOK, map[string]interface{}{"success": true})
+}
+
+func (s *ServicesHandler) WhatsAppIntegrationHealth(ctx echo.Context) error {
+	if err := s.webhookService.IntegrationHealth(); err != nil {
+		return ctx.JSON(http.StatusServiceUnavailable, map[string]interface{}{"success": false, "error": err.Error()})
+	}
+	return ctx.JSON(http.StatusOK, map[string]interface{}{"success": true})
+}

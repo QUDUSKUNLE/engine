@@ -53,6 +53,13 @@ type EnvConfiguration struct {
 	PAYSTACK_BASE_URL   string
 	PAYSTACK_SECRET_KEY string
 	PAYSTACK_PUBLIC_KEY string
+	// Meta WhatsApp configuration
+	WHATSAPP_ACCESS_TOKEN  string
+	META_ACCESS_TOKEN      string
+	META_PHONE_NUMBER_ID   string
+	META_APP_SECRET        string
+	META_VERIFY_TOKEN      string
+	META_GRAPH_API_VERSION string
 	// OPEN API
 	OPEN_API_KEY string
 	// MONGODB_URL
@@ -66,28 +73,34 @@ func LoadEnvironmentVariables() (*EnvConfiguration, error) {
 	loadDotEnv()
 
 	cfg := &EnvConfiguration{
-		PORT:                 os.Getenv("PORT"),
-		DATABASE_URL:         os.Getenv("DATABASE_URL"),
-		APP_URL:              os.Getenv("APP_URL"),
-		EMAIL_HOST:           os.Getenv("EMAIL_HOST"),
-		EMAIL_TYPE:           os.Getenv("EMAIL_TYPE"),
-		EMAIL_PORT:           os.Getenv("EMAIL_PORT"),
-		JWT_KEY:              os.Getenv("JWT_SECRET_KEY"),
-		OPEN_API_KEY:         os.Getenv("OPEN_API_KEY"),
-		ALLOW_ORIGINS:        os.Getenv("ALLOW_ORIGINS"),
-		GOOGLE_CLIENT_ID:     os.Getenv("GOOGLE_CLIENT_ID"),
-		GOOGLE_CLIENT_SECRET: os.Getenv("GOOGLE_CLIENT_SECRET"),
-		GOOGLE_REDIRECT_URL:  os.Getenv("GOOGLE_REDIRECT_URL"),
-		SEND_GRID_API_KEY:    os.Getenv("SEND_GRID_API_KEY"),
-		EMAIL_APP_PASSWORD:   os.Getenv("EMAIL_APP_PASSWORD"),
-		EMAIL_USERNAME:       os.Getenv("EMAIL_USERNAME"),
-		EMAIL_FROM_ADDRESS:   os.Getenv("EMAIL_FROM_ADDRESS"),
-		PAYSTACK_BASE_URL:    os.Getenv("PAYSTACK_BASE_URL"),
-		PAYSTACK_PUBLIC_KEY:  os.Getenv("PAYSTACK_PUBLIC_KEY"),
-		PAYSTACK_SECRET_KEY:  os.Getenv("PAYSTACK_SECRET_KEY"),
-		REDIS_URL:            os.Getenv("REDIS_URL"),
-		MONGODB_URL:          os.Getenv("MONGODB_URL"),
-		TOKEN_EXPIRED:        os.Getenv("TOKEN_EXPIRED"),
+		PORT:                   os.Getenv("PORT"),
+		DATABASE_URL:           os.Getenv("DATABASE_URL"),
+		APP_URL:                os.Getenv("APP_URL"),
+		EMAIL_HOST:             os.Getenv("EMAIL_HOST"),
+		EMAIL_TYPE:             os.Getenv("EMAIL_TYPE"),
+		EMAIL_PORT:             os.Getenv("EMAIL_PORT"),
+		JWT_KEY:                os.Getenv("JWT_SECRET_KEY"),
+		OPEN_API_KEY:           os.Getenv("OPEN_API_KEY"),
+		ALLOW_ORIGINS:          os.Getenv("ALLOW_ORIGINS"),
+		GOOGLE_CLIENT_ID:       os.Getenv("GOOGLE_CLIENT_ID"),
+		GOOGLE_CLIENT_SECRET:   os.Getenv("GOOGLE_CLIENT_SECRET"),
+		GOOGLE_REDIRECT_URL:    os.Getenv("GOOGLE_REDIRECT_URL"),
+		SEND_GRID_API_KEY:      os.Getenv("SEND_GRID_API_KEY"),
+		EMAIL_APP_PASSWORD:     os.Getenv("EMAIL_APP_PASSWORD"),
+		EMAIL_USERNAME:         os.Getenv("EMAIL_USERNAME"),
+		EMAIL_FROM_ADDRESS:     os.Getenv("EMAIL_FROM_ADDRESS"),
+		PAYSTACK_BASE_URL:      os.Getenv("PAYSTACK_BASE_URL"),
+		PAYSTACK_PUBLIC_KEY:    os.Getenv("PAYSTACK_PUBLIC_KEY"),
+		PAYSTACK_SECRET_KEY:    os.Getenv("PAYSTACK_SECRET_KEY"),
+		WHATSAPP_ACCESS_TOKEN:  os.Getenv("WHATSAPP_ACCESS_TOKEN"),
+		META_ACCESS_TOKEN:      os.Getenv("META_ACCESS_TOKEN"),
+		META_PHONE_NUMBER_ID:   os.Getenv("META_PHONE_NUMBER_ID"),
+		META_APP_SECRET:        os.Getenv("META_APP_SECRET"),
+		META_VERIFY_TOKEN:      os.Getenv("META_VERIFY_TOKEN"),
+		META_GRAPH_API_VERSION: os.Getenv("META_GRAPH_API_VERSION"),
+		REDIS_URL:              os.Getenv("REDIS_URL"),
+		MONGODB_URL:            os.Getenv("MONGODB_URL"),
+		TOKEN_EXPIRED:          os.Getenv("TOKEN_EXPIRED"),
 	}
 
 	// Validate required fields
