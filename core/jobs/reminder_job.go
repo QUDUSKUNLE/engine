@@ -26,11 +26,11 @@ func (job *ReminderJob) sendAppointmentReminders() {
 	ctx := context.Background()
 	now := time.Now()
 
-	utils.Info("Reminder job for the next 1 hour is about to run...")
+	utils.Info("Reminder job for the next 30 Minutes is about to run...")
 
-	// Get appointments in the next 24 hours that haven't had reminders sent
+	// Get appointments in the next 30 Minutes that haven't had reminders sent
 	appointments, err := job.appointmentRepo.GetUpcomingAppointments(ctx, db.GetUpComingAppointmentsParams{
-		AppointmentDate:   pgtype.Timestamptz{Time: now.Add(24 * time.Hour), Valid: true },
+		AppointmentDate:   pgtype.Timestamptz{Time: now.Add(30 * time.Minute), Valid: true },
 		Column1:  []string{string(db.AppointmentStatusConfirmed)},
 	})
 	if err != nil {
@@ -60,7 +60,7 @@ func (job *ReminderJob) sendAppointmentReminders() {
 		}
 	}
 
-	utils.Info("Finished reminder job for the next 1 hour...")
+	utils.Info("Finished reminder job for the next 30 Minutes...")
 }
 
 func (job *ReminderJob) SendReminderEmail(param *db.GetUpComingAppointmentsRow) error {

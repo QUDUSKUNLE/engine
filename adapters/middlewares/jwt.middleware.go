@@ -103,10 +103,12 @@ func ConditionalJWTMiddleware(jwtSecret string) echo.MiddlewareFunc {
 		"GET /v1/health":                                   true,
 		"GET /v1/cache/health":                             true,
 		"GET /v1/verify_email":                             true,
+		"GET /v1/whatsapp/status":                          true,
+		"GET /v1/whatsapp/webhook":                         true,
 		"GET /v1/ai/capabilities":                          true,
 		"GET /v1/diagnostic_centres":                       true,
 		"GET /v1/diagnostic_centres/:diagnostic_centre_id": true,
-    
+
 		"POST /v1/login":                  true,
 		"POST /v1/register":               true,
 		"POST /v1/auth/google":            true,
@@ -115,6 +117,8 @@ func ConditionalJWTMiddleware(jwtSecret string) echo.MiddlewareFunc {
 		"POST /v1/register_with_phone":    true,
 		"POST /v1/resend_verification":    true,
 		"POST /v1/request_password_reset": true,
+		"POST /v1/whatsapp/webhook":       true,
+		"POST /v1/whatsapp/send":          true,
 	}
 
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
