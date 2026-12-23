@@ -21,6 +21,7 @@ func InitializeServices(repos *repository.Repositories, cfg *config.EnvConfigura
 		repos.Appointment,
 		repos.TestPrice,
 		repos.Notification,
+		repos.WhatsApp,
 		*cfg,
 	)
 	return &Service{

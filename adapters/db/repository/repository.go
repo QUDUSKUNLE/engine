@@ -79,3 +79,10 @@ func NewNotificationRepository(
 ) ports.NotificationRepository {
 	return &Repository{database: store}
 }
+
+func NewWhatsAppInboundRepository(
+	store *db.Queries,
+	pool *pgxpool.Pool,
+) ports.WhatsAppInboundRepository {
+	return &Repository{database: store, pool: pool}
+}

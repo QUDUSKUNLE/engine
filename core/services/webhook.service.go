@@ -1,10 +1,12 @@
 package services
 
 import (
+	"context"
 	"crypto/hmac"
 	"encoding/json"
 	"io"
 	"net/http"
+	"time"
 
 	"github.com/labstack/echo/v4"
 )
@@ -34,8 +36,23 @@ func (s *ServicesHandler) ReceiveWhatsAppMessage(ctx echo.Context) error {
 	if !s.webhookService.VerifySignature(payload, ctx.Request().Header.Get("X-Hub-Signature-256")) {
 		return ctx.JSON(http.StatusForbidden, map[string]interface{}{"success": false, "error": "invalid webhook signature"})
 	}
-	if _, err := s.webhookService.ReceiveMessage(payload); err != nil {
+	providerMessageID, err := s.webhookService.ReceiveMessage(payload)
+	if err != nil {
 		return ctx.JSON(http.StatusBadRequest, map[string]interface{}{"success": false, "error": "invalid webhook payload"})
+	}
+	if s.whatsappInboundRepo == nil {
+		return ctx.JSON(http.StatusServiceUnavailable, map[string]interface{}{"success": false, "error": "webhook persistence unavailable"})
+	}
+	inboxID, duplicate, err := s.whatsappInboundRepo.PersistInbound(context.Background(), payload, providerMessageID)
+	if err != nil {
+		return ctx.JSON(http.StatusServiceUnavailable, map[string]interface{}{"success": false, "error": "unable to persist webhook event"})
+	}
+	if !duplicate {
+		go func() {
+			processCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			_ = s.whatsappInboundRepo.ProcessInbound(processCtx, inboxID)
+		}()
 	}
 	return ctx.JSON(http.StatusOK, map[string]interface{}{"success": true})
 }

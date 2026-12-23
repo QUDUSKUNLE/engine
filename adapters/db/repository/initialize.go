@@ -16,6 +16,7 @@ type Repositories struct {
 	Appointment  ports.AppointmentRepository
 	TestPrice    ports.TestPriceRepository
 	Notification ports.NotificationRepository
+	WhatsApp     ports.WhatsAppInboundRepository
 }
 
 // InitializeRepositories creates and returns all repositories
@@ -31,5 +32,6 @@ func InitializeRepositories(store *db.Queries, conn *pgxpool.Pool) *Repositories
 		Payment:     NewPaymentRepository(store, conn),
 		Appointment: NewAppointmentRepository(store, conn),
 		Diagnostic:  NewDiagnosticCentreRepository(store, conn),
+		WhatsApp:    NewWhatsAppInboundRepository(store, conn),
 	}
 }
