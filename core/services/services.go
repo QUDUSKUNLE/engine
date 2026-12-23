@@ -35,7 +35,8 @@ type ServicesHandler struct {
 	paymentService ports.PaymentProviderService
 
 	// Webhook Service
-	webhookService ports.WebhookService
+	webhookService      ports.WebhookService
+	whatsappInboundRepo ports.WhatsAppInboundRepository
 	// AI Services
 	aiPort *ai.AIAdaptor
 	AI     *AIService
@@ -53,6 +54,7 @@ func ServicesAdapter(
 	appointmentPort ports.AppointmentRepository,
 	testPriceRepo ports.TestPriceRepository,
 	notificationRepo ports.NotificationRepository,
+	whatsappInboundRepo ports.WhatsAppInboundRepository,
 	connection config.EnvConfiguration,
 ) *ServicesHandler {
 	// Notification Service
@@ -124,7 +126,8 @@ func ServicesAdapter(
 		filePort:         ex.NewLocalFileService(),
 		Reminder:         Reminder,
 		// Webhook Service
-		webhookService: webhookService,
+		webhookService:      webhookService,
+		whatsappInboundRepo: whatsappInboundRepo,
 	}
 }
 
