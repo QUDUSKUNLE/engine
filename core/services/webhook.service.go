@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/diagnoxix/core/ports"
 	"github.com/labstack/echo/v4"
 )
 
@@ -63,6 +64,12 @@ func (s *ServicesHandler) SendWhatsAppMessage(ctx echo.Context) error {
 		To          string `json:"to"`
 		Message     string `json:"message"`
 		Text        string `json:"text"`
+		Interactive *struct {
+			Header  string                            `json:"header"`
+			Body    string                            `json:"body"`
+			Footer  string                            `json:"footer"`
+			Buttons []ports.WhatsAppInteractiveButton `json:"buttons"`
+		} `json:"interactive"`
 	}
 	if err := json.NewDecoder(ctx.Request().Body).Decode(&request); err != nil {
 		return ctx.JSON(http.StatusBadRequest, map[string]interface{}{"success": false, "error": "invalid request payload"})
@@ -73,8 +80,22 @@ func (s *ServicesHandler) SendWhatsAppMessage(ctx echo.Context) error {
 	if request.Message == "" {
 		request.Message = request.Text
 	}
-	if request.PhoneNumber == "" || request.Message == "" {
+	if request.PhoneNumber == "" {
+		return ctx.JSON(http.StatusBadRequest, map[string]interface{}{"success": false, "error": "phone_number (or to) is required"})
+	}
+	if request.Interactive == nil && request.Message == "" {
 		return ctx.JSON(http.StatusBadRequest, map[string]interface{}{"success": false, "error": "phone_number (or to) and message (or text) are required"})
+	}
+	if request.Interactive != nil {
+		if err := s.webhookService.SendInteractiveReply(request.PhoneNumber, ports.WhatsAppInteractiveReply{
+			Header:  request.Interactive.Header,
+			Body:    request.Interactive.Body,
+			Footer:  request.Interactive.Footer,
+			Buttons: request.Interactive.Buttons,
+		}); err != nil {
+			return ctx.JSON(http.StatusBadGateway, map[string]interface{}{"success": false, "error": err.Error()})
+		}
+		return ctx.JSON(http.StatusOK, map[string]interface{}{"success": true})
 	}
 	if err := s.webhookService.SendMessage(request.PhoneNumber, request.Message); err != nil {
 		return ctx.JSON(http.StatusBadGateway, map[string]interface{}{"success": false, "error": err.Error()})
