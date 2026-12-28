@@ -2,14 +2,17 @@ package services_test
 
 import (
 	"context"
-	"errors"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
 
+	"github.com/diagnoxix/adapters/config"
 	"github.com/diagnoxix/adapters/db"
 	"github.com/diagnoxix/core/domain"
+	"github.com/diagnoxix/core/services"
+	"github.com/diagnoxix/core/utils"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -178,26 +181,31 @@ func (m *MockRecordRepo) GetUploaderMedicalRecords(ctx context.Context, params d
 	return args.Get(0).([]*db.GetUploaderMedicalRecordsRow), args.Error(1)
 }
 
-func TestShareMedicalRecord_Success(t *testing.T) {
-	DiagnosticRepo := new(MockDiagnosticRepo)
+func (m *MockRecordRepo) UpdateFilePath(ctx context.Context, params db.UpdateFilePathParams) (*db.MedicalRecord, error) {
+	args := m.Called(ctx, params)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*db.MedicalRecord), args.Error(1)
+}
+
+func newRecordTestService(recordRepo *MockRecordRepo) *services.ServicesHandler {
+	_ = utils.InitLogger(utils.LogConfig{Level: "error", OutputPath: "stdout", Development: false})
+	return services.ServicesAdapter(nil, nil, nil, nil, recordRepo, nil, nil, nil, nil, nil, config.EnvConfiguration{})
+}
+
+func TestGetMedicalRecord_Success(t *testing.T) {
 	RecordRepo := new(MockRecordRepo)
 
-	centreID := uuid.New()
 	uploaderID := uuid.New()
-	recordID := "record-id-1"
+	recordID := uuid.New()
+	userID := uuid.New()
 
-	// Mock diagnostic centre
-	DiagnosticRepo.On("GetDiagnosticCentre", mock.Anything, centreID.String()).Return(&db.DiagnosticCentre{
-		ID:        centreID.String(),
-		CreatedBy: uploaderID.String(),
-	}, nil)
-
-	// Mock medical record
 	RecordRepo.On("GetMedicalRecord", mock.Anything, mock.MatchedBy(func(params db.GetMedicalRecordParams) bool {
-		return params.ID == recordID
+		return params.ID == recordID.String() && params.UserID == userID.String()
 	})).Return(&db.GetMedicalRecordRow{
-		ID:           recordID,
-		UserID:       "user-id-1",
+		ID:           recordID.String(),
+		UserID:       userID.String(),
 		UploaderID:   uploaderID.String(),
 		UploaderType: db.UserEnum("DIAGNOSTIC_CENTRE_MANAGER"),
 		ScheduleID:   "schedule-id-1",
@@ -212,16 +220,16 @@ func TestShareMedicalRecord_Success(t *testing.T) {
 	}, nil)
 
 	e := echo.New()
-	req := httptest.NewRequest(http.MethodPost, "/records/"+recordID+"/share", nil)
+	req := httptest.NewRequest(http.MethodGet, "/records/"+recordID.String(), nil)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 	c.SetParamNames("record_id")
-	c.SetParamValues(recordID)
+	c.SetParamValues(recordID.String())
+	c.Set(utils.ValidatedQueryParamDTO, &domain.GetMedicalRecordParamsDTO{RecordID: recordID})
 
-	// Mock JWT token claims
 	claims := &domain.JwtCustomClaimsDTO{
-		UserID:   uploaderID,
-		UserType: db.UserEnumDIAGNOSTICCENTREOWNER,
+		UserID:   userID,
+		UserType: db.UserEnumPATIENT,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(72 * time.Hour)),
 		},
@@ -229,28 +237,30 @@ func TestShareMedicalRecord_Success(t *testing.T) {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	c.Set("user", token)
 
-	// Verify mock expectations
-	DiagnosticRepo.AssertExpectations(t)
+	handler := newRecordTestService(RecordRepo)
+	assert.NoError(t, handler.GetMedicalRecord(c))
+	assert.Equal(t, http.StatusOK, rec.Code)
+
 	RecordRepo.AssertExpectations(t)
 }
 
-func TestShareMedicalRecord_NotFound(t *testing.T) {
-	DiagnosticRepo := new(MockDiagnosticRepo)
+func TestGetMedicalRecord_NotFound(t *testing.T) {
 	RecordRepo := new(MockRecordRepo)
 
-	recordID := "record-id-1"
+	recordID := uuid.New()
+	userID := uuid.New()
 
 	e := echo.New()
-	req := httptest.NewRequest(http.MethodPost, "/records/"+recordID+"/share", nil)
+	req := httptest.NewRequest(http.MethodGet, "/records/"+recordID.String(), nil)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 	c.SetParamNames("record_id")
-	c.SetParamValues(recordID)
+	c.SetParamValues(recordID.String())
+	c.Set(utils.ValidatedQueryParamDTO, &domain.GetMedicalRecordParamsDTO{RecordID: recordID})
 
-	// Mock JWT token claims
 	claims := &domain.JwtCustomClaimsDTO{
-		UserID:   uuid.New(),
-		UserType: db.UserEnumDIAGNOSTICCENTREOWNER,
+		UserID:   userID,
+		UserType: db.UserEnumPATIENT,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(72 * time.Hour)),
 		},
@@ -258,21 +268,24 @@ func TestShareMedicalRecord_NotFound(t *testing.T) {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	c.Set("user", token)
 
-	// Mock GetMedicalRecord to return not found
 	RecordRepo.On("GetMedicalRecord", mock.Anything, mock.MatchedBy(func(params db.GetMedicalRecordParams) bool {
-		return params.ID == recordID
-	})).Return(nil, errors.New("medical record not found"))
+		return params.ID == recordID.String() && params.UserID == userID.String()
+	})).Return(nil, utils.ErrNotFound)
 
-	// Verify mock expectations
-	DiagnosticRepo.AssertExpectations(t)
+	handler := newRecordTestService(RecordRepo)
+	err := handler.GetMedicalRecord(c)
+	var httpErr *echo.HTTPError
+	assert.ErrorAs(t, err, &httpErr)
+	assert.Equal(t, http.StatusNotFound, httpErr.Code)
+
 	RecordRepo.AssertExpectations(t)
 }
 
-func TestGetSharedMedicalRecords_Success(t *testing.T) {
-	_ = new(MockDiagnosticRepo)
+func TestGetMedicalRecords_Success(t *testing.T) {
 	RecordRepo := new(MockRecordRepo)
 
 	uploaderID := uuid.New()
+	userID := uuid.New()
 
 	// Mock medical records
 	mockRecords := []*db.GetMedicalRecordsRow{
@@ -312,11 +325,11 @@ func TestGetSharedMedicalRecords_Success(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/records/shared", nil)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
+	c.Set(utils.ValidatedQueryParamDTO, &domain.PaginationQueryDTO{Page: 1, PerPage: 10})
 
-	// Mock JWT token claims
 	claims := &domain.JwtCustomClaimsDTO{
-		UserID:   uploaderID,
-		UserType: db.UserEnumDIAGNOSTICCENTREOWNER,
+		UserID:   userID,
+		UserType: db.UserEnumPATIENT,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(72 * time.Hour)),
 		},
@@ -324,39 +337,31 @@ func TestGetSharedMedicalRecords_Success(t *testing.T) {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	c.Set("user", token)
 
-	// Mock RecordRepo
 	RecordRepo.On("GetMedicalRecords", mock.Anything, mock.MatchedBy(func(params db.GetMedicalRecordsParams) bool {
-		return params.Limit == 10 && params.Offset == 0
+		return params.UserID == userID.String() && params.Limit == 10 && params.Offset == 0
 	})).Return(mockRecords, nil)
 
-	// Parse response
-	var response struct {
-		Records []*db.GetMedicalRecordsRow `json:"records"`
-	}
+	handler := newRecordTestService(RecordRepo)
+	assert.NoError(t, handler.GetMedicalRecords(c))
+	assert.Equal(t, http.StatusOK, rec.Code)
 
-	// Verify response records
-	assert.Len(t, response.Records, 2)
-	assert.Equal(t, mockRecords[0].ID, response.Records[0].ID)
-	assert.Equal(t, mockRecords[1].ID, response.Records[1].ID)
-
-	// Verify mock expectations
 	RecordRepo.AssertExpectations(t)
 }
 
-func TestGetSharedMedicalRecords_NotFound(t *testing.T) {
+func TestGetMedicalRecords_NotFound(t *testing.T) {
 	RecordRepo := new(MockRecordRepo)
 
-	uploaderID := uuid.New()
+	userID := uuid.New()
 
 	e := echo.New()
 	req := httptest.NewRequest(http.MethodGet, "/records/shared", nil)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
+	c.Set(utils.ValidatedQueryParamDTO, &domain.PaginationQueryDTO{Page: 1, PerPage: 10})
 
-	// Mock JWT token claims
 	claims := &domain.JwtCustomClaimsDTO{
-		UserID:   uploaderID,
-		UserType: db.UserEnumDIAGNOSTICCENTREOWNER,
+		UserID:   userID,
+		UserType: db.UserEnumPATIENT,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(72 * time.Hour)),
 		},
@@ -364,6 +369,19 @@ func TestGetSharedMedicalRecords_NotFound(t *testing.T) {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	c.Set("user", token)
 
-	// Verify mock expectations
+	RecordRepo.On("GetMedicalRecords", mock.Anything, mock.MatchedBy(func(params db.GetMedicalRecordsParams) bool {
+		return params.UserID == userID.String() && params.Limit == 10 && params.Offset == 0
+	})).Return([]*db.GetMedicalRecordsRow{}, nil)
+
+	handler := newRecordTestService(RecordRepo)
+	assert.NoError(t, handler.GetMedicalRecords(c))
+	assert.Equal(t, http.StatusOK, rec.Code)
+
+	var response struct {
+		Data json.RawMessage `json:"data"`
+	}
+	assert.NoError(t, json.Unmarshal(rec.Body.Bytes(), &response))
+	assert.JSONEq(t, "[]", string(response.Data))
+
 	RecordRepo.AssertExpectations(t)
 }
