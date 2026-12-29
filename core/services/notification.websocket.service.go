@@ -35,11 +35,11 @@ func (srv *ServicesHandler) CreateAndSendNotification(ctx context.Context, userI
 	// Send via WebSocket if user is connected
 	if srv.WebSocketManager.IsUserConnected(userID.String()) {
 		srv.WebSocketManager.SendNotification(userID.String(), notification)
-		utils.Info("Notification sent via WebSocket", 
+		utils.Info("Notification sent via WebSocket",
 			utils.LogField{Key: "user_id", Value: userID.String()},
 			utils.LogField{Key: "type", Value: string(notificationType)})
 	} else {
-		utils.Info("User not connected to WebSocket, notification saved to database only", 
+		utils.Info("User not connected to WebSocket, notification saved to database only",
 			utils.LogField{Key: "user_id", Value: userID.String()})
 	}
 
@@ -49,7 +49,7 @@ func (srv *ServicesHandler) CreateAndSendNotification(ctx context.Context, userI
 // SendAppointmentNotification sends appointment-related notifications
 func (srv *ServicesHandler) SendAppointmentNotification(ctx context.Context, userID uuid.UUID, appointmentID uuid.UUID, notificationType domain.NotificationType, customMessage string) error {
 	var title, message string
-	
+
 	switch notificationType {
 	case domain.AppointmentCreated:
 		title = "Appointment Scheduled"
@@ -77,7 +77,7 @@ func (srv *ServicesHandler) SendAppointmentNotification(ctx context.Context, use
 
 	metadata := map[string]interface{}{
 		"appointment_id": appointmentID.String(),
-		"type":          "appointment",
+		"type":           "appointment",
 	}
 
 	return srv.CreateAndSendNotification(ctx, userID, notificationType, title, message, metadata)
@@ -99,7 +99,7 @@ func (srv *ServicesHandler) SendLabResultNotification(ctx context.Context, userI
 	metadata := map[string]interface{}{
 		"test_name":   testName,
 		"is_abnormal": isAbnormal,
-		"type":       "lab_result",
+		"type":        "lab_result",
 	}
 
 	return srv.CreateAndSendNotification(ctx, userID, notificationType, title, message, metadata)
@@ -109,11 +109,11 @@ func (srv *ServicesHandler) SendLabResultNotification(ctx context.Context, userI
 func (srv *ServicesHandler) SendAIAnalysisNotification(ctx context.Context, userID uuid.UUID, analysisType, analysisID string) error {
 	title := "AI Analysis Complete"
 	message := fmt.Sprintf("Your %s analysis is ready for review", analysisType)
-	
+
 	metadata := map[string]interface{}{
 		"analysis_type": analysisType,
 		"analysis_id":   analysisID,
-		"type":         "ai_analysis",
+		"type":          "ai_analysis",
 	}
 
 	notificationType := domain.NotificationType("AI_ANALYSIS_COMPLETE")
@@ -134,10 +134,10 @@ func (srv *ServicesHandler) SendSystemNotification(ctx context.Context, userID u
 func (srv *ServicesHandler) BroadcastToAllUsers(title, message string, data map[string]interface{}) {
 	// This would require getting all user IDs from your database
 	// For now, we'll just log that a broadcast was requested
-	utils.Info("Broadcast notification requested", 
+	utils.Info("Broadcast notification requested",
 		utils.LogField{Key: "title", Value: title},
 		utils.LogField{Key: "connected_clients", Value: srv.WebSocketManager.GetConnectedClients()})
-	
+
 	// In a real implementation, you would:
 	// 1. Get all active user IDs from your database
 	// 2. Loop through them and send notifications

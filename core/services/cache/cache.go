@@ -15,7 +15,7 @@ import (
 
 // CacheConfig holds cache configuration
 type (
-		CacheConfig struct {
+	CacheConfig struct {
 		RedisURL     string        `yaml:"redis_url" default:"redis://localhost:6379"`
 		DefaultTTL   time.Duration `yaml:"default_ttl" default:"1h"`
 		MaxRetries   int           `yaml:"max_retries" default:"3"`
@@ -26,12 +26,12 @@ type (
 	}
 	// AICache provides caching functionality for AI responses
 	AICache struct {
-		client     *redis.Client
-		config     CacheConfig
-		keyPrefix  string
-		fallback   bool // Use in-memory fallback if Redis is unavailable
-		memCache   map[string]*CacheEntry
-		memMutex   sync.RWMutex
+		client    *redis.Client
+		config    CacheConfig
+		keyPrefix string
+		fallback  bool // Use in-memory fallback if Redis is unavailable
+		memCache  map[string]*CacheEntry
+		memMutex  sync.RWMutex
 	}
 	// CacheEntry represents a cached item
 	CacheEntry struct {
@@ -42,16 +42,14 @@ type (
 	}
 )
 
-
-
 // NewAICache creates a new AI cache instance
 func NewAICache(config CacheConfig) (*AICache, error) {
 	// Parse Redis URL
 	opt, err := redis.ParseURL(config.RedisURL)
 	if err != nil {
-		utils.Warn("Failed to parse Redis URL, using in-memory cache only", 
+		utils.Warn("Failed to parse Redis URL, using in-memory cache only",
 			utils.LogField{Key: "error", Value: err.Error()})
-		
+
 		return &AICache{
 			config:    config,
 			keyPrefix: "diagnoxix:ai:",
@@ -74,9 +72,9 @@ func NewAICache(config CacheConfig) (*AICache, error) {
 	defer cancel()
 
 	if err := client.Ping(ctx).Err(); err != nil {
-		utils.Warn("Redis connection failed, using in-memory cache only", 
+		utils.Warn("Redis connection failed, using in-memory cache only",
 			utils.LogField{Key: "error", Value: err.Error()})
-		
+
 		return &AICache{
 			config:    config,
 			keyPrefix: "diagnoxix:ai:",
@@ -111,9 +109,9 @@ func (c *AICache) Get(ctx context.Context, key string) (interface{}, bool, error
 			// Cache miss
 			return nil, false, nil
 		}
-		
+
 		utils.Error("Redis get error", utils.LogField{Key: "error", Value: err.Error()})
-		
+
 		// Fallback to memory cache
 		return c.getFromMemory(fullKey)
 	}
@@ -164,7 +162,7 @@ func (c *AICache) Set(ctx context.Context, key string, value interface{}, ttl ti
 	// Store in Redis
 	if err := c.client.Set(ctx, fullKey, data, ttl).Err(); err != nil {
 		utils.Error("Redis set error", utils.LogField{Key: "error", Value: err.Error()})
-		
+
 		// Fallback to memory cache
 		return c.setInMemory(fullKey, &entry)
 	}
@@ -269,7 +267,7 @@ func (c *AICache) setInMemory(key string, entry *CacheEntry) error {
 	defer c.memMutex.Unlock()
 
 	c.memCache[key] = entry
-	
+
 	// Simple cleanup: remove expired entries periodically
 	if len(c.memCache)%100 == 0 {
 		go c.cleanupMemoryCache()

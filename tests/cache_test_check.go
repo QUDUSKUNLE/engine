@@ -18,6 +18,7 @@ import (
 	"github.com/diagnoxix/core/utils"
 	"github.com/joho/godotenv"
 )
+
 func TestCacheImplementation(t *testing.T) {
 	// Load environment variables
 	if err := godotenv.Load("../.env"); err != nil {
@@ -109,7 +110,7 @@ func testCacheOperations() {
 
 	// Test Set and Get
 	testData := map[string]interface{}{
-		"test": "data",
+		"test":   "data",
 		"number": 42,
 	}
 
@@ -231,7 +232,7 @@ func testAIServiceWithCache() {
 		return
 	}
 
-	fmt.Printf("✅ Cache stats: %.1f%% hit rate, %d total operations\n", 
+	fmt.Printf("✅ Cache stats: %.1f%% hit rate, %d total operations\n",
 		stats.HitRate, stats.Hits+stats.Misses)
 }
 
@@ -273,7 +274,7 @@ func testCacheEndpoints() {
 
 func makeRequest(method, url string, body interface{}) (*http.Response, error) {
 	client := &http.Client{Timeout: 10 * time.Second}
-	
+
 	var reqBody io.Reader
 	if body != nil {
 		jsonData, err := json.Marshal(body)

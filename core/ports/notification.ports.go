@@ -5,6 +5,7 @@ import (
 
 	"github.com/diagnoxix/adapters/db"
 )
+
 // NotificationService is the interface that wraps notification operations
 type NotificationService interface {
 	// SendEmail sends an email to a recipient

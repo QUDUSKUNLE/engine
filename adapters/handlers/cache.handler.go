@@ -78,7 +78,7 @@ func (h *HTTPHandler) InvalidateCacheKeyHandler(c echo.Context) error {
 	if err := c.Validate(&req); err != nil {
 		utils.Error("Cache invalidation validation failed", utils.LogField{Key: "error", Value: err.Error()})
 		return c.JSON(http.StatusBadRequest, map[string]interface{}{
-			"error": "Validation failed",
+			"error":   "Validation failed",
 			"details": err.Error(),
 		})
 	}
@@ -91,7 +91,7 @@ func (h *HTTPHandler) InvalidateCacheKeyHandler(c echo.Context) error {
 		})
 	}
 
-	utils.Info("Cache key invalidated", 
+	utils.Info("Cache key invalidated",
 		utils.LogField{Key: "operation", Value: req.Operation},
 		utils.LogField{Key: "user_id", Value: "admin"}) // Extract from JWT
 
@@ -111,10 +111,10 @@ func (h *HTTPHandler) InvalidateCacheKeyHandler(c echo.Context) error {
 func (h *HTTPHandler) GetCacheHealthHandler(c echo.Context) error {
 	// Try to get cache stats to verify cache is working
 	_, err := h.service.AI.GetCacheStats(c.Request().Context())
-	
+
 	status := "healthy"
 	message := "Cache is operational"
-	
+
 	if err != nil {
 		status = "degraded"
 		message = "Cache is not available, using fallback"
@@ -122,8 +122,8 @@ func (h *HTTPHandler) GetCacheHealthHandler(c echo.Context) error {
 	}
 
 	return c.JSON(http.StatusOK, map[string]interface{}{
-		"status":  status,
-		"message": message,
+		"status":          status,
+		"message":         message,
 		"cache_available": err == nil,
 	})
 }

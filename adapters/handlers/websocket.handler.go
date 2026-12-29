@@ -30,7 +30,7 @@ func (h *HTTPHandler) WebSocketHandler(c echo.Context) error {
 func (h *HTTPHandler) GetWebSocketStatsHandler(c echo.Context) error {
 	stats := map[string]interface{}{
 		"connected_clients": h.service.WebSocketManager.GetConnectedClients(),
-		"status":           "active",
+		"status":            "active",
 	}
 
 	return c.JSON(http.StatusOK, map[string]interface{}{
@@ -61,7 +61,7 @@ func (h *HTTPHandler) SendTestNotificationHandler(c echo.Context) error {
 	if err := c.Validate(&req); err != nil {
 		utils.Error("Test notification validation failed", utils.LogField{Key: "error", Value: err.Error()})
 		return c.JSON(http.StatusBadRequest, map[string]interface{}{
-			"error": "Validation failed",
+			"error":   "Validation failed",
 			"details": err.Error(),
 		})
 	}

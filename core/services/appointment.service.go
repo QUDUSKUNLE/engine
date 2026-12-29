@@ -845,7 +845,6 @@ func (service *ServicesHandler) sendAppointmentCancellationEmail(appointment *db
 		Status:          string(appointment.Status),
 	}
 
-	
 	if err := service.notificationPort.SendEmail(
 		patient.Email.String,
 		emails.TitleAppointmentCancelled,
@@ -888,7 +887,6 @@ func (service *ServicesHandler) sendAppointmentRescheduleEmail(appointment *db.A
 		CentreName:      centre.DiagnosticCentreName,
 		Status:          string(appointment.Status),
 	}
-
 
 	if err := service.notificationPort.SendEmail(
 		patient.Email.String,

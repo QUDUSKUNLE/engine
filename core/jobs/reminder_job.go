@@ -30,8 +30,8 @@ func (job *ReminderJob) sendAppointmentReminders() {
 
 	// Get appointments in the next 30 Minutes that haven't had reminders sent
 	appointments, err := job.appointmentRepo.GetUpcomingAppointments(ctx, db.GetUpComingAppointmentsParams{
-		AppointmentDate:   pgtype.Timestamptz{Time: now.Add(30 * time.Minute), Valid: true },
-		Column1:  []string{string(db.AppointmentStatusConfirmed)},
+		AppointmentDate: pgtype.Timestamptz{Time: now.Add(30 * time.Minute), Valid: true},
+		Column1:         []string{string(db.AppointmentStatusConfirmed)},
 	})
 	if err != nil {
 		utils.Error("Failed to get upcoming appointments for reminders",
@@ -43,7 +43,7 @@ func (job *ReminderJob) sendAppointmentReminders() {
 		// Skip if reminder already sent (check a flag or separate table)
 		if appointment.ReminderSent.Valid {
 			continue
-		}           
+		}
 		// Send reminder email
 		if err := job.SendReminderEmail(appointment); err != nil {
 			utils.Error("Failed to send reminder email",
@@ -65,7 +65,6 @@ func (job *ReminderJob) sendAppointmentReminders() {
 
 func (job *ReminderJob) SendReminderEmail(param *db.GetUpComingAppointmentsRow) error {
 
-	
 	data := emails.AppointmentEmailData{
 		EmailData: emails.EmailData{
 			AppName: "Diagnoxix",

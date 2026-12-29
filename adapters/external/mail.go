@@ -32,8 +32,6 @@ func NewEmailConfig(c EmailConfig) *EmailConfig {
 	}
 }
 
-
-
 func (n *NotificationAdapter) auth() smtp.Auth {
 	return smtp.PlainAuth("", n.config.Username, n.config.Password, n.config.Host)
 }

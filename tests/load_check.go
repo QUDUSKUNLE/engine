@@ -30,7 +30,7 @@ func TestLoadCheck(t *testing.T) {
 	}
 
 	baseURL := getEnv("TEST_BASE_URL", "http://localhost:7556")
-	
+
 	fmt.Println("🚀 Running Load Tests")
 	fmt.Println("=====================")
 
@@ -58,32 +58,32 @@ func TestLoadCheck(t *testing.T) {
 
 func runLoadTest(url string, numRequests, concurrency int) LoadTestResult {
 	client := &http.Client{Timeout: 30 * time.Second}
-	
+
 	var wg sync.WaitGroup
 	var mu sync.Mutex
-	
+
 	results := make([]time.Duration, 0, numRequests)
 	successCount := 0
 	failedCount := 0
-	
+
 	startTime := time.Now()
-	
+
 	// Create a semaphore to limit concurrency
 	semaphore := make(chan struct{}, concurrency)
-	
+
 	for i := 0; i < numRequests; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			
+
 			// Acquire semaphore
 			semaphore <- struct{}{}
 			defer func() { <-semaphore }()
-			
+
 			requestStart := time.Now()
 			resp, err := client.Get(url)
 			requestDuration := time.Since(requestStart)
-			
+
 			mu.Lock()
 			results = append(results, requestDuration)
 			if err != nil || resp.StatusCode != http.StatusOK {
@@ -92,22 +92,22 @@ func runLoadTest(url string, numRequests, concurrency int) LoadTestResult {
 				successCount++
 			}
 			mu.Unlock()
-			
+
 			if resp != nil {
 				io.Copy(io.Discard, resp.Body)
 				resp.Body.Close()
 			}
 		}()
 	}
-	
+
 	wg.Wait()
 	totalDuration := time.Since(startTime)
-	
+
 	// Calculate statistics
 	var totalResponseTime time.Duration
 	minResponseTime := time.Hour
 	maxResponseTime := time.Duration(0)
-	
+
 	for _, duration := range results {
 		totalResponseTime += duration
 		if duration < minResponseTime {
@@ -117,9 +117,9 @@ func runLoadTest(url string, numRequests, concurrency int) LoadTestResult {
 			maxResponseTime = duration
 		}
 	}
-	
+
 	avgResponseTime := totalResponseTime / time.Duration(len(results))
-	
+
 	return LoadTestResult{
 		TotalRequests:   numRequests,
 		SuccessRequests: successCount,
