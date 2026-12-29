@@ -8,7 +8,7 @@ import (
 
 var (
 	// HTTP metrics
-	HttpRequestsTotal = promauto.NewCounterVec(
+	HTTPRequestsTotal = promauto.NewCounterVec(
 		prometheus.CounterOpts{
 			Name: "http_requests_total",
 			Help: "Total number of HTTP requests",
@@ -16,7 +16,7 @@ var (
 		[]string{"method", "path", "status"},
 	)
 
-	HttpRequestDuration = promauto.NewHistogramVec(
+	HTTPRequestDuration = promauto.NewHistogramVec(
 		prometheus.HistogramOpts{
 			Name:    "http_request_duration_seconds",
 			Help:    "Duration of HTTP requests",
@@ -126,8 +126,8 @@ func ObserveHTTPRequest(c echo.Context, duration float64) {
 	path := c.Path()
 	method := c.Request().Method
 
-	HttpRequestsTotal.WithLabelValues(method, path, string(rune(status))).Inc()
-	HttpRequestDuration.WithLabelValues(method, path).Observe(duration)
+	HTTPRequestsTotal.WithLabelValues(method, path, string(rune(status))).Inc()
+	HTTPRequestDuration.WithLabelValues(method, path).Observe(duration)
 }
 
 // ObserveDBQuery records metrics about a database query
