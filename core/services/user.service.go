@@ -51,10 +51,10 @@ func (service *ServicesHandler) Create(context echo.Context) error {
 	expiresAt := time.Now().Add(24 * time.Hour)
 
 	verificationParams := db.CreateEmailVerificationTokenParams{
-		Email:     createdUser.Email.String,
-		Token:     token,
+		Email: createdUser.Email.String,
+		Token: token,
 		ExpiresAt: pgtype.Timestamptz{
-			Time: expiresAt,
+			Time:  expiresAt,
 			Valid: true,
 		},
 	}
@@ -75,14 +75,14 @@ func (service *ServicesHandler) Create(context echo.Context) error {
 	escapedEmail := url.QueryEscape(createdUser.Email.String)
 
 	emaildata := &emails.EmailVerificationData{
-		Name:             newUser.Fullname.String,
+		Name: newUser.Fullname.String,
 		VerificationLink: fmt.Sprintf(
 			"%s/v1/verify_email?token=%s&email=%s",
 			service.Config.APP_URL,
 			verificationToken.Token,
 			escapedEmail,
 		),
-		ExpiryDuration:   "24 hours",
+		ExpiryDuration: "24 hours",
 	}
 
 	go service.EmailService(
@@ -119,19 +119,19 @@ func (service *ServicesHandler) CreateWithPhoneNumber(context echo.Context) erro
 
 	// Create user
 	newUser := db.CreateUserParams{
-		Fullname:      pgtype.Text{
+		Fullname: pgtype.Text{
 			String: fmt.Sprintf("%s %s", dto.FirstName, dto.LastName),
-			Valid: true,
+			Valid:  true,
 		},
-		PhoneNumber:   pgtype.Text{
+		PhoneNumber: pgtype.Text{
 			String: dto.PhoneNumber,
-			Valid: true,
+			Valid:  true,
 		},
-		Password:      hashedPassword,
-		UserType:      dto.UserType,
-		Email:         pgtype.Text{},                        // Empty email for phone-based users
+		Password: hashedPassword,
+		UserType: dto.UserType,
+		Email:    pgtype.Text{}, // Empty email for phone-based users
 		EmailVerified: pgtype.Bool{
-			Bool: true,
+			Bool:  true,
 			Valid: true,
 		}, // Skip email verification
 	}
@@ -353,7 +353,7 @@ func (service *ServicesHandler) RequestPasswordReset(context echo.Context) error
 	// Send password reset email
 	name := user.Fullname.String
 	if !user.Fullname.Valid || name == "" {
-			name = user.Email.String
+		name = user.Email.String
 	}
 
 	// Send password reset email
@@ -369,7 +369,6 @@ func (service *ServicesHandler) RequestPasswordReset(context echo.Context) error
 		emails.SubjectResetPassword,
 		emails.TemplateResetPassword,
 	)
-
 
 	return utils.ResponseMessage(http.StatusOK, map[string]string{
 		"message": "If your email exists in our system, you will receive password reset instructions",

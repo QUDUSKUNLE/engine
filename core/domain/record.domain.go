@@ -12,7 +12,7 @@ type (
 		Content  []byte
 	}
 	CreateMedicalRecordDTO struct {
-		PatientID             uuid.UUID       `json:"patient_id" validate:"required,uuid"`
+		PatientID          uuid.UUID       `json:"patient_id" validate:"required,uuid"`
 		DiagnosticCentreID uuid.UUID       `json:"diagnostic_centre_id" validate:"required,uuid"`
 		ScheduleID         uuid.UUID       `json:"schedule_id" validate:"required,uuid"`
 		Title              string          `json:"title" validate:"required,min=12"`
@@ -58,4 +58,3 @@ type (
 		SharedUntil     string          `json:"shared_until" validate:"omitempty,datetime=2006-01-02"`
 	}
 )
-

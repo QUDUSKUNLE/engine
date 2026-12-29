@@ -102,8 +102,8 @@ func (service *ServicesHandler) CreateMedicalRecord(cont echo.Context) error {
 			if r := recover(); r != nil {
 				logger.Errorf("panic in medical record async job: %v", r)
 			}
-    }()
-		
+		}()
+
 		// File Uploads
 		fileUrl, err := svc.filePort.UploadFile(ctx, fileContent)
 		// service.aiPort.

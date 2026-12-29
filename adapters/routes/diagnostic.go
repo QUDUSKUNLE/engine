@@ -89,10 +89,10 @@ func DiagnosticRoutes(group *echo.Group, handler *handlers.HTTPHandler) {
 			description: "Update diagnostic centre",
 		},
 		{
-			method:  http.MethodDelete,
-			path:    "/diagnostic_centres/:diagnostic_centre_id",
-			handler: handler.DeleteDiagnosticCentre,
-			factory: func() interface{} { return &domain.PaginationQueryDTO{} },
+			method:      http.MethodDelete,
+			path:        "/diagnostic_centres/:diagnostic_centre_id",
+			handler:     handler.DeleteDiagnosticCentre,
+			factory:     func() interface{} { return &domain.PaginationQueryDTO{} },
 			description: "Delete diagnostic centre",
 		},
 		{

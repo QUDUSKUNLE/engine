@@ -12,8 +12,8 @@ import (
 )
 
 const (
-	errInvalidStartTime    = "invalid start time format"
-	errInvalidEndTime      = "invalid end time format"
+	errInvalidStartTime = "invalid start time format"
+	errInvalidEndTime   = "invalid end time format"
 )
 
 // CreateAvailability creates new availability slots for a diagnostic centre

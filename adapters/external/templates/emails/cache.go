@@ -84,4 +84,3 @@ func (c *TemplateCache) Compile() error {
 
 	return nil
 }
-

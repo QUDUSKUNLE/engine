@@ -215,4 +215,3 @@ func testMetrics(client *http.Client, baseURL string) bool {
 
 	return resp.StatusCode == http.StatusOK
 }
-

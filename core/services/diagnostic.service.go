@@ -313,19 +313,17 @@ func (service *ServicesHandler) SearchDiagnosticCentre(context echo.Context) err
 		Offset:    param.GetOffset(),
 	}
 
-	
 	hasFilters := false
 	// // Add optional filters with case normalization
 	if query.Doctor != "" {
 		params.Doctors = []string{query.Doctor}
 		hasFilters = true
 	}
-	
+
 	response, err := service.diagnosticPort.GetNearestDiagnosticCentres(context.Request().Context(), params)
 	if err != nil {
 		return utils.ErrorResponse(http.StatusBadRequest, err, context)
 	}
-	
 
 	// Record metrics for the search
 	metrics.RecordDiagnosticSearch(hasFilters, len(response))

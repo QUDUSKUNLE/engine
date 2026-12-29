@@ -9,9 +9,9 @@ type NotificationAdapter struct {
 	emailTemplate emails.EmailTemplateHandler
 }
 
-func NewNotificationAdapter(con *EmailConfig) *NotificationAdapter {
+func NewNotificationAdapter(config *EmailConfig) *NotificationAdapter {
 	return &NotificationAdapter{
-		config:        con,
+		config:        config,
 		emailTemplate: *emails.NewEmailTemplateHandler(),
 	}
 }

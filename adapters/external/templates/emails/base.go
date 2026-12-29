@@ -187,4 +187,3 @@ var TemplateFuncs = template.FuncMap{
 		return fmt.Sprintf("₦%.2f", amount) // Using Naira symbol for Nigerian currency
 	},
 }
-

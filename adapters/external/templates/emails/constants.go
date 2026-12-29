@@ -75,4 +75,3 @@ const (
 	MsgViewPortal   = "You can view or manage your appointment by logging into your account"
 	MsgKeepReceipt  = ""
 )
-

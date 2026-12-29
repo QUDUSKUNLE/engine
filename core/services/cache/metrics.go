@@ -9,14 +9,14 @@ import (
 
 // CacheMetrics tracks cache performance
 type (
-		CacheMetrics struct {
-		hits        int64
-		misses      int64
-		errors      int64
-		sets        int64
-		deletes     int64
-		totalTime   int64 // in nanoseconds
-		operations  int64
+	CacheMetrics struct {
+		hits       int64
+		misses     int64
+		errors     int64
+		sets       int64
+		deletes    int64
+		totalTime  int64 // in nanoseconds
+		operations int64
 	}
 	// Enhanced CacheStats with additional metrics
 	CacheStats struct {
@@ -109,7 +109,7 @@ func (m *CacheMetrics) GetStats() CacheStats {
 // LogStats logs current cache statistics
 func (m *CacheMetrics) LogStats() {
 	stats := m.GetStats()
-	
+
 	utils.Info("Cache performance statistics",
 		utils.LogField{Key: "hits", Value: stats.Hits},
 		utils.LogField{Key: "misses", Value: stats.Misses},

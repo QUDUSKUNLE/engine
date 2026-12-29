@@ -6,14 +6,14 @@ import (
 
 // CacheTTLConfig defines TTL for different AI operations
 type (
-		CacheTTLConfig struct {
-		LabInterpretation    time.Duration `yaml:"lab_interpretation" default:"2h"`
-		SymptomAnalysis      time.Duration `yaml:"symptom_analysis" default:"1h"`
-		ReportSummary        time.Duration `yaml:"report_summary" default:"4h"`
-		ImageAnalysis        time.Duration `yaml:"image_analysis" default:"6h"`
-		AnomalyDetection     time.Duration `yaml:"anomaly_detection" default:"30m"`
-		LabPackageAnalysis   time.Duration `yaml:"lab_package_analysis" default:"3h"`
-		AutomatedReport      time.Duration `yaml:"automated_report" default:"8h"`
+	CacheTTLConfig struct {
+		LabInterpretation  time.Duration `yaml:"lab_interpretation" default:"2h"`
+		SymptomAnalysis    time.Duration `yaml:"symptom_analysis" default:"1h"`
+		ReportSummary      time.Duration `yaml:"report_summary" default:"4h"`
+		ImageAnalysis      time.Duration `yaml:"image_analysis" default:"6h"`
+		AnomalyDetection   time.Duration `yaml:"anomaly_detection" default:"30m"`
+		LabPackageAnalysis time.Duration `yaml:"lab_package_analysis" default:"3h"`
+		AutomatedReport    time.Duration `yaml:"automated_report" default:"8h"`
 	}
 	// CacheKeyConfig defines key patterns for different operations
 	CacheKeyConfig struct {
@@ -27,17 +27,16 @@ type (
 	}
 )
 
-
 // DefaultCacheTTLConfig returns default TTL configuration
 func DefaultCacheTTLConfig() CacheTTLConfig {
 	return CacheTTLConfig{
-		LabInterpretation:    2 * time.Hour,
-		SymptomAnalysis:      1 * time.Hour,
-		ReportSummary:        4 * time.Hour,
-		ImageAnalysis:        6 * time.Hour,
-		AnomalyDetection:     30 * time.Minute,
-		LabPackageAnalysis:   3 * time.Hour,
-		AutomatedReport:      8 * time.Hour,
+		LabInterpretation:  2 * time.Hour,
+		SymptomAnalysis:    1 * time.Hour,
+		ReportSummary:      4 * time.Hour,
+		ImageAnalysis:      6 * time.Hour,
+		AnomalyDetection:   30 * time.Minute,
+		LabPackageAnalysis: 3 * time.Hour,
+		AutomatedReport:    8 * time.Hour,
 	}
 }
 

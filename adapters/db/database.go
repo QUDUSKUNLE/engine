@@ -3,8 +3,8 @@ package db
 import (
 	"context"
 	"fmt"
-	"time"
 	"log"
+	"time"
 
 	"github.com/diagnoxix/adapters/metrics"
 	"github.com/jackc/pgx/v5"
@@ -132,8 +132,8 @@ func MonitorConnectionHealth(pool *pgxpool.Pool, checkInterval time.Duration) {
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			if err := pool.Ping(ctx); err != nil {
 				if err == context.DeadlineExceeded {
-					log.Printf("Database health check timeout - pool may be exhausted or DB is slow. Active: %d, Idle: %d\n", 
-                        stats.AcquiredConns(), stats.IdleConns())
+					log.Printf("Database health check timeout - pool may be exhausted or DB is slow. Active: %d, Idle: %d\n",
+						stats.AcquiredConns(), stats.IdleConns())
 				} else {
 					log.Printf("Database health check failed: %v\n", err)
 				}
