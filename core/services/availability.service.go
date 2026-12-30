@@ -3,6 +3,7 @@ package services
 import (
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/diagnoxix/adapters/db"
 	"github.com/diagnoxix/core/domain"
@@ -11,10 +12,11 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-const (
-	errInvalidStartTime = "invalid start time format"
-	errInvalidEndTime   = "invalid end time format"
-)
+func pgTimeFromTime(value time.Time) pgtype.Time {
+	hour, minute, second := value.Clock()
+	microseconds := int64(hour*3600+minute*60+second)*1_000_000 + int64(value.Nanosecond()/1_000)
+	return pgtype.Time{Microseconds: microseconds, Valid: true}
+}
 
 // CreateAvailability creates new availability slots for a diagnostic centre
 func (s *ServicesHandler) CreateAvailability(ctx echo.Context) error {
@@ -126,23 +128,8 @@ func (s *ServicesHandler) convertSlotToArrays(dto *domain.CreateAvailabilityDTO)
 		diagnosticCentreIDs[i] = dto.DiagnosticCentreID
 		daysOfWeek[i] = slot.DayOfWeek
 
-		// Convert time.Time to pgtype.Time for start time
-		startTime := pgtype.Time{}
-		// Extract only the time part (hours, minutes, seconds, microseconds)
-		hour, min, sec := slot.StartTime.Clock()
-		nsec := slot.StartTime.Nanosecond()
-		startTime.Microseconds = int64(hour*3600+min*60+sec)*1000000 + int64(nsec/1000)
-		startTime.Valid = true
-		startTimes[i] = startTime
-
-		// Convert time.Time to pgtype.Time for end time
-		endTime := pgtype.Time{}
-		// Extract only the time part (hours, minutes, seconds, microseconds)
-		hour, min, sec = slot.EndTime.Clock()
-		nsec = slot.EndTime.Nanosecond()
-		endTime.Microseconds = int64(hour*3600+min*60+sec)*1000000 + int64(nsec/1000)
-		endTime.Valid = true
-		endTimes[i] = endTime
+		startTimes[i] = pgTimeFromTime(slot.StartTime)
+		endTimes[i] = pgTimeFromTime(slot.EndTime)
 
 		maxAppointments[i] = slot.MaxAppointments
 		slotDurations[i] = slot.SlotDuration // Already an int32
@@ -194,16 +181,12 @@ func (s *ServicesHandler) validateUpdateAvailabilityInput(ctx echo.Context) (*db
 	}
 	startTime := pgtype.Time{}
 	if dto.StartTime != nil {
-		if err := startTime.Scan(*dto.StartTime); err != nil {
-			return nil, fmt.Errorf("%s: %w", errInvalidEndTime, err)
-		}
+		startTime = pgTimeFromTime(*dto.StartTime)
 	}
 
 	endTime := pgtype.Time{}
 	if dto.EndTime != nil {
-		if err := endTime.Scan(*dto.EndTime); err != nil {
-			return nil, fmt.Errorf("%s: %w", errInvalidEndTime, err)
-		}
+		endTime = pgTimeFromTime(*dto.EndTime)
 	}
 
 	var slotDuration int32
@@ -287,19 +270,11 @@ func (s *ServicesHandler) convertUpdateManySlotToArrays(dto *domain.UpdateManyAv
 		daysOfWeek[i] = string(slot.DayOfWeek)
 
 		if slot.StartTime != nil {
-			startTime := pgtype.Time{}
-			if err := startTime.Scan(*slot.StartTime); err != nil {
-				return db.Update_Many_AvailabilityParams{}, fmt.Errorf("%s: %w", errInvalidStartTime, err)
-			}
-			startTimes[i] = startTime
+			startTimes[i] = pgTimeFromTime(*slot.StartTime)
 		}
 
 		if slot.EndTime != nil {
-			endTime := pgtype.Time{}
-			if err := endTime.Scan(*slot.EndTime); err != nil {
-				return db.Update_Many_AvailabilityParams{}, fmt.Errorf("%s: %w", errInvalidEndTime, err)
-			}
-			endTimes[i] = endTime
+			endTimes[i] = pgTimeFromTime(*slot.EndTime)
 		}
 
 		if slot.MaxAppointments != nil {
