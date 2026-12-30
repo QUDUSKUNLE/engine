@@ -518,7 +518,7 @@ func (s *ServicesHandler) VerifyPayment(c echo.Context) error {
 	if err != nil {
 		return utils.ErrorResponse(http.StatusAlreadyReported, err, c)
 	}
-	defer tx.Rollback(c.Request().Context())
+	defer func() { _ = tx.Rollback(c.Request().Context()) }()
 
 	// Verify and update payment with retries
 	payment, err := s.verifyAndUpdatePaymentWithRetry(c.Request().Context(), dto.Reference)
@@ -543,93 +543,12 @@ func (s *ServicesHandler) VerifyPayment(c echo.Context) error {
 
 // verifyAndUpdatePaymentWithRetry handles payment verification and status updates with retry logic
 func (s *ServicesHandler) verifyAndUpdatePaymentWithRetry(ctx context.Context, reference string) (*db.Payment, error) {
-	var verificationResponse *domain.PaystackVerificationResponse
-	var payment *db.Payment
-
-	// Verify payment with provider using retry
-	err := s.withRetry(ctx, "verify_payment", func() error {
-		var err error
-		paystackResponse, err := s.paymentService.VerifyTransaction(reference)
-		if err != nil {
-			return &PaymentError{
-				Code:    ErrCodePaymentVerification,
-				Message: "payment verification failed",
-				Err:     err,
-				Metadata: map[string]interface{}{
-					"reference": reference,
-				},
-				Retryable: true,
-			}
-		}
-		// Convert PaystackResponse.Data to domain.PaystackVerificationData
-		verificationResponse = &domain.PaystackVerificationResponse{
-			Status:  paystackResponse.Status,
-			Message: paystackResponse.Message,
-			Data: domain.PaystackVerificationData{
-				Status:    paystackResponse.Data.Status,
-				Reference: paystackResponse.Data.Reference,
-				Amount:    paystackResponse.Data.Amount,
-				Channel:   paystackResponse.Data.Channel,
-				Currency:  paystackResponse.Data.Currency,
-				PaidAt:    ParseTime(paystackResponse.Data.PaidAt),
-				CreatedAt: ParseTime(paystackResponse.Data.CreatedAt),
-				Customer: domain.PaystackCustomer{
-					ID:        paystackResponse.Data.Customer.ID,
-					FirstName: paystackResponse.Data.Customer.FirstName,
-					LastName:  paystackResponse.Data.Customer.LastName,
-					Email:     paystackResponse.Data.Customer.Email,
-					Phone:     paystackResponse.Data.Customer.Phone,
-				},
-				Metadata: paystackResponse.Data.Metadata,
-			},
-		}
-		if !verificationResponse.Status || verificationResponse.Data.Status != "success" {
-			return &PaymentError{
-				Code:    ErrCodePaymentVerification,
-				Message: fmt.Sprintf("payment verification unsuccessful: %s", verificationResponse.Message),
-				Err:     fmt.Errorf("invalid status: %s", verificationResponse.Data.Status),
-				Metadata: map[string]interface{}{
-					"reference":       reference,
-					"response_status": verificationResponse.Status,
-					"payment_status":  verificationResponse.Data.Status,
-				},
-				Retryable: verificationResponse.Data.Status == "pending",
-			}
-		}
-		return nil
-	})
+	verificationResponse, err := s.verifyPaystackTransactionWithRetry(ctx, reference)
 	if err != nil {
 		return nil, err
 	}
 
-	// Get payment by reference using retry
-	err = s.withRetry(ctx, "get_payment", func() error {
-		var err error
-		payment, err = s.paymentPort.GetPaymentByReference(ctx, reference)
-		if err != nil {
-			if errors.Is(err, utils.ErrNotFound) {
-				return &PaymentError{
-					Code:    ErrCodePaymentNotFound,
-					Message: "payment not found",
-					Err:     err,
-					Metadata: map[string]interface{}{
-						"reference": reference,
-					},
-					Retryable: false,
-				}
-			}
-			return &PaymentError{
-				Code:    ErrCodeSystemError,
-				Message: "failed to fetch payment",
-				Err:     err,
-				Metadata: map[string]interface{}{
-					"reference": reference,
-				},
-				Retryable: true,
-			}
-		}
-		return nil
-	})
+	payment, err := s.getPaymentByReferenceWithRetry(ctx, reference)
 	if err != nil {
 		return nil, err
 	}
@@ -683,4 +602,97 @@ func (s *ServicesHandler) verifyAndUpdatePaymentWithRetry(ctx context.Context, r
 	}
 
 	return updatedPayment, nil
+}
+
+func (s *ServicesHandler) verifyPaystackTransactionWithRetry(
+	ctx context.Context,
+	reference string,
+) (*domain.PaystackVerificationResponse, error) {
+	var verificationResponse *domain.PaystackVerificationResponse
+	err := s.withRetry(ctx, "verify_payment", func() error {
+		paystackResponse, err := s.paymentService.VerifyTransaction(reference)
+		if err != nil {
+			return &PaymentError{
+				Code:    ErrCodePaymentVerification,
+				Message: "payment verification failed",
+				Err:     err,
+				Metadata: map[string]interface{}{
+					"reference": reference,
+				},
+				Retryable: true,
+			}
+		}
+
+		verificationResponse = &domain.PaystackVerificationResponse{
+			Status:  paystackResponse.Status,
+			Message: paystackResponse.Message,
+			Data: domain.PaystackVerificationData{
+				Status:    paystackResponse.Data.Status,
+				Reference: paystackResponse.Data.Reference,
+				Amount:    paystackResponse.Data.Amount,
+				Channel:   paystackResponse.Data.Channel,
+				Currency:  paystackResponse.Data.Currency,
+				PaidAt:    ParseTime(paystackResponse.Data.PaidAt),
+				CreatedAt: ParseTime(paystackResponse.Data.CreatedAt),
+				Customer: domain.PaystackCustomer{
+					ID:        paystackResponse.Data.Customer.ID,
+					FirstName: paystackResponse.Data.Customer.FirstName,
+					LastName:  paystackResponse.Data.Customer.LastName,
+					Email:     paystackResponse.Data.Customer.Email,
+					Phone:     paystackResponse.Data.Customer.Phone,
+				},
+				Metadata: paystackResponse.Data.Metadata,
+			},
+		}
+		if !verificationResponse.Status || verificationResponse.Data.Status != "success" {
+			return &PaymentError{
+				Code:    ErrCodePaymentVerification,
+				Message: fmt.Sprintf("payment verification unsuccessful: %s", verificationResponse.Message),
+				Err:     fmt.Errorf("invalid status: %s", verificationResponse.Data.Status),
+				Metadata: map[string]interface{}{
+					"reference":       reference,
+					"response_status": verificationResponse.Status,
+					"payment_status":  verificationResponse.Data.Status,
+				},
+				Retryable: verificationResponse.Data.Status == "pending",
+			}
+		}
+		return nil
+	})
+	return verificationResponse, err
+}
+
+func (s *ServicesHandler) getPaymentByReferenceWithRetry(
+	ctx context.Context,
+	reference string,
+) (*db.Payment, error) {
+	var payment *db.Payment
+	err := s.withRetry(ctx, "get_payment", func() error {
+		var err error
+		payment, err = s.paymentPort.GetPaymentByReference(ctx, reference)
+		if err == nil {
+			return nil
+		}
+		if errors.Is(err, utils.ErrNotFound) {
+			return &PaymentError{
+				Code:    ErrCodePaymentNotFound,
+				Message: "payment not found",
+				Err:     err,
+				Metadata: map[string]interface{}{
+					"reference": reference,
+				},
+				Retryable: false,
+			}
+		}
+		return &PaymentError{
+			Code:    ErrCodeSystemError,
+			Message: "failed to fetch payment",
+			Err:     err,
+			Metadata: map[string]interface{}{
+				"reference": reference,
+			},
+			Retryable: true,
+		}
+	})
+	return payment, err
 }

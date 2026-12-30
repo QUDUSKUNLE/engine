@@ -9,6 +9,7 @@ import (
 )
 
 func TestInitializeTransaction(t *testing.T) {
+	testSecret := strings.Repeat("s", 12)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			t.Errorf("method = %s, want POST", r.Method)
@@ -16,8 +17,8 @@ func TestInitializeTransaction(t *testing.T) {
 		if r.URL.Path != "/transaction/initialize" {
 			t.Errorf("path = %s, want /transaction/initialize", r.URL.Path)
 		}
-		if got := r.Header.Get("Authorization"); got != "Bearer secret-key" {
-			t.Errorf("Authorization = %q, want %q", got, "Bearer secret-key")
+		if got := r.Header.Get("Authorization"); got != "Bearer "+testSecret {
+			t.Errorf("Authorization = %q, want %q", got, "Bearer "+testSecret)
 		}
 		if got := r.Header.Get("Content-Type"); got != "application/json" {
 			t.Errorf("Content-Type = %q, want application/json", got)
@@ -55,7 +56,7 @@ func TestInitializeTransaction(t *testing.T) {
 	defer server.Close()
 
 	adapter := NewPaystackAdapter(&PaystackConfig{
-		SecretKey: "secret-key",
+		SecretKey: testSecret,
 		BaseURL:   server.URL,
 	})
 	result, err := adapter.InitializeTransaction(
@@ -85,7 +86,7 @@ func TestInitializeTransactionMalformedResponse(t *testing.T) {
 	}))
 	defer server.Close()
 
-	adapter := NewPaystackAdapter(&PaystackConfig{SecretKey: "secret-key", BaseURL: server.URL})
+	adapter := NewPaystackAdapter(&PaystackConfig{SecretKey: strings.Repeat("s", 12), BaseURL: server.URL})
 	result, err := adapter.InitializeTransaction("patient@example.com", "tx-ref-123", 100, nil)
 	if err == nil {
 		t.Fatal("InitializeTransaction() expected decoding error")
@@ -96,6 +97,7 @@ func TestInitializeTransactionMalformedResponse(t *testing.T) {
 }
 
 func TestVerifyTransaction(t *testing.T) {
+	testSecret := strings.Repeat("s", 12)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			t.Errorf("method = %s, want GET", r.Method)
@@ -103,8 +105,8 @@ func TestVerifyTransaction(t *testing.T) {
 		if r.URL.Path != "/transaction/verify/tx-ref-123" {
 			t.Errorf("path = %s, want /transaction/verify/tx-ref-123", r.URL.Path)
 		}
-		if got := r.Header.Get("Authorization"); got != "Bearer secret-key" {
-			t.Errorf("Authorization = %q, want %q", got, "Bearer secret-key")
+		if got := r.Header.Get("Authorization"); got != "Bearer "+testSecret {
+			t.Errorf("Authorization = %q, want %q", got, "Bearer "+testSecret)
 		}
 
 		w.Header().Set("Content-Type", "application/json")
@@ -113,7 +115,7 @@ func TestVerifyTransaction(t *testing.T) {
 	defer server.Close()
 
 	adapter := NewPaystackAdapter(&PaystackConfig{
-		SecretKey: "secret-key",
+		SecretKey: testSecret,
 		BaseURL:   server.URL,
 	})
 	result, err := adapter.VerifyTransaction("tx-ref-123")
@@ -141,7 +143,7 @@ func TestVerifyTransactionUnexpectedStatus(t *testing.T) {
 	}))
 	defer server.Close()
 
-	adapter := NewPaystackAdapter(&PaystackConfig{SecretKey: "secret-key", BaseURL: server.URL})
+	adapter := NewPaystackAdapter(&PaystackConfig{SecretKey: strings.Repeat("s", 12), BaseURL: server.URL})
 	result, err := adapter.VerifyTransaction("tx-ref-123")
 	if err == nil {
 		t.Fatal("VerifyTransaction() expected error")
@@ -161,7 +163,7 @@ func TestVerifyTransactionMalformedResponse(t *testing.T) {
 	}))
 	defer server.Close()
 
-	adapter := NewPaystackAdapter(&PaystackConfig{SecretKey: "secret-key", BaseURL: server.URL})
+	adapter := NewPaystackAdapter(&PaystackConfig{SecretKey: strings.Repeat("s", 12), BaseURL: server.URL})
 	result, err := adapter.VerifyTransaction("tx-ref-123")
 	if err == nil {
 		t.Fatal("VerifyTransaction() expected decoding error")

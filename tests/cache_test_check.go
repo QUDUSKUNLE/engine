@@ -1,11 +1,8 @@
-package api_check_suite
+package apichecksuite
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"os"
@@ -270,28 +267,4 @@ func testCacheEndpoints() {
 	}
 
 	fmt.Println("✅ Cache API endpoints are accessible")
-}
-
-func makeRequest(method, url string, body interface{}) (*http.Response, error) {
-	client := &http.Client{Timeout: 10 * time.Second}
-
-	var reqBody io.Reader
-	if body != nil {
-		jsonData, err := json.Marshal(body)
-		if err != nil {
-			return nil, err
-		}
-		reqBody = bytes.NewBuffer(jsonData)
-	}
-
-	req, err := http.NewRequest(method, url, reqBody)
-	if err != nil {
-		return nil, err
-	}
-
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
-	}
-
-	return client.Do(req)
 }

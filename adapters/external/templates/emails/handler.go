@@ -17,7 +17,9 @@ func NewEmailTemplateHandler() *EmailTemplateHandler {
 		cache: NewTemplateCache(),
 	}
 	// Pre-compile all templates
-	handler.cache.Compile()
+	if err := handler.cache.Compile(); err != nil {
+		panic(fmt.Errorf("compile email templates: %w", err))
+	}
 	return handler
 }
 
@@ -209,7 +211,7 @@ func (h *EmailTemplateHandler) renderDiagnosticCentreManager(data *DiagnosticCen
 		})
 }
 
-// renderDiagnosticCentreManager renders the diagnostic centre manager email
+// renderDiagnosticCentreManagement renders the diagnostic centre management email
 func (h *EmailTemplateHandler) renderDiagnosticCentreManagement(data *DiagnosticCentreManagement) (string, error) {
 	if err := ValidateTemplateData(data); err != nil {
 		return "", err

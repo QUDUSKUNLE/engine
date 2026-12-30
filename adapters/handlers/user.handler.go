@@ -136,7 +136,6 @@ func (handler *HTTPHandler) UpdateProfile(context echo.Context) error {
 // @Failure 500 {object} handlers.INTERNAL_SERVER_ERROR "INTERNAL_SERVER_ERROR"
 // @Router /v1/account [delete]
 func (handler *HTTPHandler) DeactivateAccount(context echo.Context) error {
-	// return handler.service.DeactivateAccount(context)
 	return nil
 }
 

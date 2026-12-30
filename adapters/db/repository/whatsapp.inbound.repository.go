@@ -15,17 +15,19 @@ type whatsappWebhookPayload struct {
 	Entry []struct {
 		Changes []struct {
 			Value struct {
-				Messages []struct {
-					ID   string `json:"id"`
-					From string `json:"from"`
-					Type string `json:"type"`
-					Text struct {
-						Body string `json:"body"`
-					} `json:"text"`
-				} `json:"messages"`
+				Messages []whatsappWebhookMessage `json:"messages"`
 			} `json:"value"`
 		} `json:"changes"`
 	} `json:"entry"`
+}
+
+type whatsappWebhookMessage struct {
+	ID   string `json:"id"`
+	From string `json:"from"`
+	Type string `json:"type"`
+	Text struct {
+		Body string `json:"body"`
+	} `json:"text"`
 }
 
 func pgUUID(value uuid.UUID) pgtype.UUID {
@@ -76,44 +78,8 @@ func (repo *Repository) ProcessInbound(ctx context.Context, inboxID uuid.UUID) e
 	for _, entry := range webhook.Entry {
 		for _, change := range entry.Changes {
 			for _, message := range change.Value.Messages {
-				if message.ID == "" || message.From == "" {
-					continue
-				}
-				messageType := message.Type
-				if messageType == "" {
-					messageType = "text"
-				}
-
-				var userID pgtype.UUID
-				userIDString, err := repo.database.GetWhatsAppUserIDByPhone(ctx, textValue(message.From))
-				if err == nil {
-					parsed, parseErr := uuid.Parse(userIDString)
-					if parseErr != nil {
-						return repo.failInbound(ctx, inboxID, parseErr)
-					}
-					userID = pgUUID(parsed)
-				} else if err != pgx.ErrNoRows {
-					return repo.failInbound(ctx, inboxID, err)
-				}
-
-				conversationID, err := repo.database.UpsertWhatsAppConversation(ctx, db.UpsertWhatsAppConversationParams{
-					UserID:                 userID,
-					ExternalConversationID: message.From,
-				})
-				if err != nil {
-					return repo.failInbound(ctx, inboxID, err)
-				}
-
-				err = repo.database.CreateWhatsAppInboundMessage(ctx, db.CreateWhatsAppInboundMessageParams{
-					ConversationID:    conversationID,
-					UserID:            userID,
-					ProviderMessageID: textValue(message.ID),
-					MessageType:       messageType,
-					Text:              textValue(message.Text.Body),
-					Payload:           payload,
-				})
-				if err != nil {
-					return repo.failInbound(ctx, inboxID, err)
+				if err := repo.processInboundMessage(ctx, inboxID, payload, message); err != nil {
+					return err
 				}
 			}
 		}
@@ -122,6 +88,55 @@ func (repo *Repository) ProcessInbound(ctx context.Context, inboxID uuid.UUID) e
 	if err := repo.database.MarkWhatsAppInboundProcessed(ctx, inboxID.String()); err != nil {
 		return err
 	}
+	return nil
+}
+
+func (repo *Repository) processInboundMessage(
+	ctx context.Context,
+	inboxID uuid.UUID,
+	payload []byte,
+	message whatsappWebhookMessage,
+) error {
+	if message.ID == "" || message.From == "" {
+		return nil
+	}
+
+	messageType := message.Type
+	if messageType == "" {
+		messageType = "text"
+	}
+
+	var userID pgtype.UUID
+	userIDString, err := repo.database.GetWhatsAppUserIDByPhone(ctx, textValue(message.From))
+	if err == nil {
+		parsed, parseErr := uuid.Parse(userIDString)
+		if parseErr != nil {
+			return repo.failInbound(ctx, inboxID, parseErr)
+		}
+		userID = pgUUID(parsed)
+	} else if err != pgx.ErrNoRows {
+		return repo.failInbound(ctx, inboxID, err)
+	}
+
+	conversationID, err := repo.database.UpsertWhatsAppConversation(ctx, db.UpsertWhatsAppConversationParams{
+		UserID:                 userID,
+		ExternalConversationID: message.From,
+	})
+	if err != nil {
+		return repo.failInbound(ctx, inboxID, err)
+	}
+
+	if err := repo.database.CreateWhatsAppInboundMessage(ctx, db.CreateWhatsAppInboundMessageParams{
+		ConversationID:    conversationID,
+		UserID:            userID,
+		ProviderMessageID: textValue(message.ID),
+		MessageType:       messageType,
+		Text:              textValue(message.Text.Body),
+		Payload:           payload,
+	}); err != nil {
+		return repo.failInbound(ctx, inboxID, err)
+	}
+
 	return nil
 }
 

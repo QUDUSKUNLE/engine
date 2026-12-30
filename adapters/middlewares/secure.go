@@ -24,7 +24,7 @@ func SecureHeaders() echo.MiddlewareFunc {
 }
 
 func CORS(cfg *config.EnvConfiguration) echo.MiddlewareFunc {
-	origins := strings.Split(cfg.ALLOW_ORIGINS, ",")
+	origins := strings.Split(cfg.AllowOrigins, ",")
 	for i := range origins {
 		origins[i] = strings.TrimSpace(origins[i])
 	}

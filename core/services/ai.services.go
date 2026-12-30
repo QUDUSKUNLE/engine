@@ -576,7 +576,6 @@ func (ai *AIService) parseSymptomAnalysis(response string) (*SymptomAnalysis, er
 
 // Medical Image Analysis using AI
 func (ai *AIService) AnalyzeMedicalImage(ctx context.Context, arg domain.MedicalImageAnalysisRequest) (*MedicalImageAnalysis, error) {
-
 	prompt := ai.buildMedicalImagePrompt(arg.ImageURL, arg.ImageType, arg.BodyPart, arg.PatientAge, arg.PatientGender)
 
 	response, err := ai.callOpenAI(ctx, prompt, "You are a medical AI assistant specializing in medical image analysis. Provide accurate analysis while emphasizing the need for professional radiologist consultation.")

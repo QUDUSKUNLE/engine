@@ -1,4 +1,4 @@
-package api_check_suite
+package apichecksuite
 
 import (
 	"bytes"
@@ -394,12 +394,13 @@ func (suite *TestSuite) makePostRequest(name, endpoint string, payload interface
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(resp.Body)
 
-	if resp.StatusCode == http.StatusOK {
+	switch resp.StatusCode {
+	case http.StatusOK:
 		result.Status = "PASS"
-	} else if resp.StatusCode == http.StatusUnauthorized {
+	case http.StatusUnauthorized:
 		result.Status = "SKIP"
 		result.Error = "Authentication required (provide TEST_JWT_TOKEN)"
-	} else {
+	default:
 		result.Status = "FAIL"
 		result.Error = fmt.Sprintf("Status: %d, Body: %s", resp.StatusCode, string(body))
 	}
@@ -418,13 +419,14 @@ func (suite *TestSuite) printResults() {
 	for _, result := range suite.results {
 		status := result.Status
 		icon := "❌"
-		if status == "PASS" {
+		switch status {
+		case "PASS":
 			icon = "✅"
 			passed++
-		} else if status == "SKIP" {
+		case "SKIP":
 			icon = "⏭️"
 			skipped++
-		} else {
+		default:
 			failed++
 		}
 

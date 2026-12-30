@@ -107,7 +107,7 @@ func (repo *Repository) CancelAppointment(
 
 func (repo *Repository) MarkReminderSent(
 	ctx context.Context,
-	ID string,
+	id string,
 ) error {
 	return nil
 }
@@ -120,19 +120,19 @@ func (repo *Repository) RescheduleAppointment(
 }
 
 // BeginTx starts a new transaction
-func (r *Repository) BeginTx(
+func (repo *Repository) BeginTx(
 	ctx context.Context,
 ) (ports.AppointmentTx, error) {
-	if r.pool == nil {
+	if repo.pool == nil {
 		return nil, fmt.Errorf("database connection is not initialized")
 	}
 
-	tx, err := r.pool.BeginTx(ctx, pgx.TxOptions{})
+	tx, err := repo.pool.BeginTx(ctx, pgx.TxOptions{})
 	if err != nil {
 		return nil, fmt.Errorf("failed to begin transaction: %w", err)
 	}
 
-	qtx := r.database.WithTx(tx)
+	qtx := repo.database.WithTx(tx)
 	return &AppointmentTxRepository{
 		Repository: &Repository{database: qtx},
 		tx:         tx,

@@ -31,7 +31,6 @@ func (srv *ServicesHandler) GetNotifications(c echo.Context) error {
 		return utils.ErrorResponse(http.StatusBadRequest, err, c)
 	}
 	return utils.ResponseMessage(http.StatusOK, response, c)
-
 }
 
 func (srv *ServicesHandler) MarkNotificationRead(c echo.Context) error {
@@ -49,5 +48,4 @@ func (srv *ServicesHandler) MarkNotificationRead(c echo.Context) error {
 		return utils.ErrorResponse(http.StatusBadRequest, err, c)
 	}
 	return utils.ResponseMessage(http.StatusOK, response, c)
-
 }

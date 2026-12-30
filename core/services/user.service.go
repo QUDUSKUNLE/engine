@@ -19,6 +19,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"golang.org/x/oauth2"
 	oauth2v2 "google.golang.org/api/oauth2/v2"
+	"google.golang.org/api/option"
 )
 
 func (service *ServicesHandler) Create(context echo.Context) error {
@@ -100,17 +101,6 @@ func (service *ServicesHandler) CreateWithPhoneNumber(context echo.Context) erro
 
 	ctx := context.Request().Context()
 
-	// Check if phone number already exists
-	// existingUser, _ := service.userPort.GetUserByPhoneNumber(
-	//     ctx,
-	//     pgtype.Text{String: dto.PhoneNumber, Valid: true},
-	// )
-	// if existingUser != nil {
-	//     utils.Error("Phone number already registered",
-	//         utils.LogField{Key: "phone_number", Value: dto.PhoneNumber})
-	//     return utils.ErrorResponse(http.StatusConflict, errors.New("phone number already registered"), context)
-	// }
-
 	// Hash password
 	hashedPassword, err := domain.HashPassword(dto.Password)
 	if err != nil {
@@ -143,28 +133,6 @@ func (service *ServicesHandler) CreateWithPhoneNumber(context echo.Context) erro
 		return utils.ErrorResponse(http.StatusInternalServerError, err, context)
 	}
 
-	// Generate SMS verification token
-	// token := GenerateRandomToken()
-	// expiresAt := time.Now().Add(15 * time.Minute)
-
-	// Save verification token (you need to extend the token table or create a new one)
-	// // For now, assuming you have a similar SMS verification token system
-	// smsVerificationParams := db.CreateSMSVerificationTokenParams{
-	//     PhoneNumber: dto.PhoneNumber,
-	//     Token:       token,
-	//     ExpiresAt:   pgtype.Timestamptz{Time: expiresAt, Valid: true},
-	// }
-
-	// _, err = service.userPort.CreateSMSVerificationToken(context.Request().Context(), smsVerificationParams)
-	// if err != nil {
-	//     utils.Error("Failed to create SMS verification token",
-	//         utils.LogField{Key: "error", Value: err.Error()})
-	//     return utils.ErrorResponse(http.StatusInternalServerError, err, context)
-	// }
-
-	// // Send SMS verification
-	// go service.sendSMSVerification(dto.PhoneNumber, token)
-
 	return utils.ResponseMessage(http.StatusCreated, map[string]interface{}{
 		"user_id":      createdUser.ID,
 		"phone_number": dto.PhoneNumber,
@@ -175,32 +143,6 @@ func (service *ServicesHandler) CreateWithPhoneNumber(context echo.Context) erro
 // Verify phone number with SMS code
 func (service *ServicesHandler) VerifyPhoneNumber(context echo.Context) error {
 	dto, _ := context.Get(utils.ValidatedBodyDTO).(*domain.VerifyPhoneDTO)
-
-	// Get and verify token
-	// token, err := service.userPort.GetSMSVerificationToken(context.Request().Context(), dto.Token)
-	// if err != nil {
-	//     utils.Error("Invalid SMS verification token",
-	//         utils.LogField{Key: "error", Value: err.Error()})
-	//     return utils.ErrorResponse(http.StatusBadRequest, errors.New("invalid verification code"), context)
-	// }
-
-	// Check if token is expired or used
-	// if token.ExpiresAt.Time.Before(time.Now()) || (token.Used.Valid && token.Used.Bool) {
-	//     utils.Error("Expired or used SMS token",
-	//         utils.LogField{Key: "token_id", Value: token.ID})
-	//     return utils.ErrorResponse(http.StatusBadRequest, errors.New("verification code expired"), context)
-	// }
-
-	// // Mark phone as verified
-	// err = service.userPort.MarkPhoneAsVerified(context.Request().Context(), dto.PhoneNumber)
-	// if err != nil {
-	//     utils.Error("Failed to mark phone as verified",
-	//         utils.LogField{Key: "error", Value: err.Error()})
-	//     return utils.ErrorResponse(http.StatusInternalServerError, err, context)
-	// }
-
-	// // Mark token as used
-	// service.userPort.MarkSMSVerificationTokenUsed(context.Request().Context(), token.ID)
 
 	utils.Info("Phone number verified successfully",
 		utils.LogField{Key: "phone_number", Value: dto.PhoneNumber})
@@ -334,7 +276,12 @@ func (service *ServicesHandler) RequestPasswordReset(context echo.Context) error
 	}
 
 	// Generate reset token
-	token := generateResetToken()
+	token, err := generateResetToken()
+	if err != nil {
+		utils.Error("Failed to generate password reset token",
+			utils.LogField{Key: "error", Value: err.Error()})
+		return utils.ErrorResponse(http.StatusInternalServerError, err, context)
+	}
 	expiresAt := time.Now().Add(10 * time.Minute)
 	// Save token to database
 	resetToken := db.CreatePasswordResetTokenParams{
@@ -468,7 +415,6 @@ func (service *ServicesHandler) UpdatePassword(context echo.Context) error {
 	return utils.ResponseMessage(http.StatusOK, map[string]string{
 		"message": "Password updated successful",
 	}, context)
-
 }
 
 func (service *ServicesHandler) VerifyEmail(context echo.Context) error {
@@ -602,7 +548,10 @@ func (service *ServicesHandler) GoogleLogin(context echo.Context) error {
 
 	ctx := context.Request().Context()
 	// Create OAuth2 service
-	oauth2Service, err := oauth2v2.New(oauth2.NewClient(ctx, nil))
+	oauth2Service, err := oauth2v2.NewService(
+		ctx,
+		option.WithHTTPClient(oauth2.NewClient(ctx, nil)),
+	)
 	if err != nil {
 		utils.Error("Failed to create OAuth2 service",
 			utils.LogField{Key: "error", Value: err.Error()})
@@ -648,7 +597,6 @@ func (service *ServicesHandler) GoogleLogin(context echo.Context) error {
 		// Create new user
 		newUser := db.CreateUserParams{
 			Fullname: pgtype.Text{String: tokenInfo.Email, Valid: true},
-			// ID:            uuid.New().String(),
 			Email:    pgtype.Text{String: tokenInfo.Email, Valid: true},
 			Password: "", // No password for Google users
 			UserType: db.UserEnumPATIENT,
@@ -751,7 +699,7 @@ func (service *ServicesHandler) GetProfile(context echo.Context) error {
 		return utils.ErrorResponse(http.StatusInternalServerError, err, context)
 	}
 
-	db_user := &db.User{
+	dbUser := &db.User{
 		ID:              user.ID,
 		Email:           user.Email,
 		Nin:             user.Nin,
@@ -765,9 +713,9 @@ func (service *ServicesHandler) GetProfile(context echo.Context) error {
 	}
 
 	utils.Info("User profile retrieved successfully",
-		utils.LogField{Key: "user_id", Value: db_user.ID})
+		utils.LogField{Key: "user_id", Value: dbUser.ID})
 
-	return utils.ResponseMessage(http.StatusOK, db_user, context)
+	return utils.ResponseMessage(http.StatusOK, dbUser, context)
 }
 
 func (service *ServicesHandler) ListManagers(context echo.Context) error {
@@ -801,10 +749,10 @@ func (service *ServicesHandler) ListManagers(context echo.Context) error {
 	}
 
 	result := make([]*db.ListUsersByAdminRow, 0, len(response))
-	var total_count int64
+	var totalCount int64
 
 	for _, manager := range response {
-		total_count = manager.TotalCount
+		totalCount = manager.TotalCount
 		resultRow := &db.ListUsersByAdminRow{
 			ID:                   manager.ID,
 			Email:                manager.Email,
@@ -827,8 +775,8 @@ func (service *ServicesHandler) ListManagers(context echo.Context) error {
 		"pagination": map[string]interface{}{
 			"page":        (pagination.GetOffset() / pagination.GetLimit()) + 1,
 			"limit":       pagination.GetLimit(),
-			"total":       total_count,
-			"total_pages": int(math.Ceil(float64(total_count) / float64(pagination.GetLimit()))),
+			"total":       totalCount,
+			"total_pages": int(math.Ceil(float64(totalCount) / float64(pagination.GetLimit()))),
 		},
 	}
 	return utils.ResponseMessage(http.StatusOK, output, context)

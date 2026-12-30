@@ -1,4 +1,4 @@
-package api_check_suite
+package apichecksuite
 
 import (
 	"encoding/json"

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -32,14 +33,20 @@ import (
 // @host 127.0.0.1:7777
 // @BasePath /
 func main() {
-	// Initialize logger with custom configuration
+	if err := run(); err != nil {
+		log.Printf("Application stopped: %v", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	logConfig := utils.LogConfig{
 		Level:       "info", // Set to debug in development, info in production
 		OutputPath:  "logs/medivue.log",
 		Development: false, // Set to false in production
 	}
 	if err := utils.InitLogger(logConfig); err != nil {
-		panic(err)
+		return fmt.Errorf("initialize logger: %w", err)
 	}
 	defer func() {
 		if err := utils.Logger.Sync(); err != nil {
@@ -47,27 +54,69 @@ func main() {
 		}
 	}()
 
-	// Load configuration
 	cfg, err := config.LoadEnvironmentVariables()
 	if err != nil {
-		log.Fatalf("Error loading config: %v", err)
+		return fmt.Errorf("load config: %w", err)
 	}
 
-	// Initialize database with custom configuration
 	dbConfig := config.DBConfig()
-
 	store, conn, err := db.DatabaseConnection(context.Background(), cfg.DATABASE_URL, dbConfig)
 	if err != nil {
-		log.Fatalf("Failed to connect to database: %v", err)
+		return fmt.Errorf("connect to database: %w", err)
 	}
 	defer conn.Close()
 
-	// Start connection health monitoring
 	db.MonitorConnectionHealth(conn, time.Minute)
 
-	// Create a new echo instance
 	e := echo.New()
+	repos := repository.InitializeRepositories(store, conn)
+	e = middlewares.ValidationAdaptor(e)
+	appServices := services.InitializeServices(repos, cfg)
+	cronConfig := config.GetConfig(
+		repos.User,
+		repos.Diagnostic,
+		repos.Appointment, *cfg)
+	if err := cronConfig.Start(); err != nil {
+		log.Printf("Warning: Failed to start background services: %v", err)
+	}
+	defer cronConfig.Cleanup()
 
+	httpHandler := handlers.HttpAdapter(appServices.Core)
+	appServices.Core.WebSocketManager.Start()
+	appServices.Core.Reminder.Start()
+	configureHTTPServer(e, cfg, httpHandler)
+
+	port := cfg.PORT
+	if port == "" {
+		port = "8080"
+	}
+	serverErr := make(chan error, 1)
+	go func() {
+		if err := e.Start(":" + port); err != nil &&
+			!errors.Is(err, http.ErrServerClosed) {
+			serverErr <- fmt.Errorf("start server: %w", err)
+		}
+	}()
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(quit)
+	select {
+	case <-quit:
+		log.Printf("Shutting down server...")
+	case err := <-serverErr:
+		return err
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := e.Shutdown(ctx); err != nil {
+		return fmt.Errorf("shut down server: %w", err)
+	}
+	return nil
+}
+
+func configureHTTPServer(e *echo.Echo, cfg *config.EnvConfiguration, httpHandler *handlers.HTTPHandler) {
 	e.Pre(func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
 			if c.Path() == "/favicon.ico" {
@@ -80,96 +129,26 @@ func main() {
 		}
 	})
 
-	// Setup Prometheus metrics endpoint first, before any other middleware
-	// ---- Metrics and Observability ----
 	e.GET("/metrics", echoprometheus.NewHandler())
 	e.Use(middlewares.PrometheusMiddleware)
 	e.Use(echoprometheus.NewMiddleware("Diagnoxix"))
-
-	// ---- Middleware Stack ----
-	// Add basic observability middleware
 	e.Use(middleware.RequestID())
-	// Limit request body size to 25MB
 	e.Use(middleware.BodyLimit("25M"))
-	// Add gzip compression
 	e.Use(middlewares.Gzip())
 	e.Use(middlewares.Logger())
-	// Add secure headers
 	e.Use(middlewares.SecureHeaders())
-	// Improved CORS config: restrict to trusted origins and methods
 	e.Use(middlewares.CORS(cfg))
-	// Add request timing middleware
 	e.Use(middlewares.Timeout())
-	// Configure rate limiter with metrics endpoint excluded
 	e.Use(middlewares.RateLimiter())
-
 	e.Use(middlewares.Recover())
-	// Initialize all repositories
-	repos := repository.InitializeRepositories(store, conn)
 
-	// Plug echo into validationAdaptor
-	e = middlewares.ValidationAdaptor(e)
-
-	// Initialize all services
-	services := services.InitializeServices(repos, cfg)
-
-	// Initialize CronConfig with repositories
-	cronConfig := config.GetConfig(
-		repos.User,
-		repos.Diagnostic,
-		repos.Appointment, *cfg)
-	if err := cronConfig.Start(); err != nil {
-		log.Printf("Warning: Failed to start background services: %v", err)
-	}
-	defer cronConfig.Cleanup()
-
-	// Initialize HTTP handlers with core services
-	httpHandler := handlers.HttpAdapter(services.Core)
-
-	// Start WebSocket manager
-	services.Core.WebSocketManager.Start()
-
-	// Start reminder job
-	services.Core.Reminder.Start()
-
-	// Add a middleware to skip JWT validation for specific routes under /v1
 	v1 := e.Group("/v1")
 	v1.Use(middlewares.ConditionalJWTMiddleware(cfg.JWT_KEY))
-
-	// Register routes
 	routes.RoutesAdaptor(v1, httpHandler)
 
 	e.GET("/swagger/*", echoSwagger.WrapHandler)
 	e.HEAD("/swagger/*", echoSwagger.WrapHandler)
 	e.HTTPErrorHandler = utils.CustomHTTPErrorHandler
-
-	// Update health check endpoint
 	e.GET("/health", handlers.Health)
 	e.GET("", handlers.Home)
-
-	// Get port from environment
-	port := cfg.PORT
-	if port == "" {
-		port = "8080"
-	}
-
-	// Start server with graceful shutdown
-	go func() {
-		if err := e.Start(":" + port); err != nil &&
-			!errors.Is(err, http.ErrServerClosed) {
-			log.Fatalf("Server error: %v", err)
-		} else {
-			log.Printf("Server gracefully shutting down...")
-		}
-	}()
-
-	// Wait for interrupt signal to gracefully shutdown the server with a timeout of 10 seconds.
-	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
-	<-quit
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if err := e.Shutdown(ctx); err != nil {
-		log.Fatal(err)
-	}
 }

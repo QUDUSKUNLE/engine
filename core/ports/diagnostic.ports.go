@@ -83,7 +83,7 @@ type DiagnosticRepository interface {
 type TestPriceRepository interface {
 	CreateTestPrice(
 		ctx context.Context,
-		test_price db.Create_Test_PriceParams,
+		testPrice db.Create_Test_PriceParams,
 	) ([]*db.DiagnosticCentreTestPrice, error)
 }
 
@@ -95,6 +95,6 @@ type DiagnosticTx interface {
 	) (*db.DiagnosticCentre, error)
 	CreateTestPrice(
 		ctx context.Context,
-		test_price db.Create_Test_PriceParams,
+		testPrice db.Create_Test_PriceParams,
 	) ([]*db.DiagnosticCentreTestPrice, error)
 }

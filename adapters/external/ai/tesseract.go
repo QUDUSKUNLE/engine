@@ -14,7 +14,6 @@ type TesseractOCR struct{}
 var _ ports.OCR = (*TesseractOCR)(nil)
 
 func (t *TesseractOCR) Parse(ctx context.Context, imgURL []byte) ([]ports.OCRWord, error) {
-
 	return parseHOCR(""), nil
 }
 
@@ -43,7 +42,17 @@ func parseHOCR(hocr string) []ports.OCRWord {
 			}
 			if strings.Contains(title, "bbox") {
 				var left, top, right, bottom, conf int
-				fmt.Sscanf(title, "bbox %d %d %d %d; x_wconf %d", &left, &top, &right, &bottom, &conf)
+				if _, err := fmt.Sscanf(
+					title,
+					"bbox %d %d %d %d; x_wconf %d",
+					&left,
+					&top,
+					&right,
+					&bottom,
+					&conf,
+				); err != nil {
+					return
+				}
 
 				if text != "" && conf >= 80 { // filter low confidence
 					words = append(words, ports.OCRWord{

@@ -10,6 +10,11 @@ import (
 
 // DiagnosticRoutes registers all diagnostic centre-related routes
 func DiagnosticRoutes(group *echo.Group, handler *handlers.HTTPHandler) {
+	routes := append(diagnosticRoutes(handler), diagnosticManagementRoutes(handler)...)
+	registerRoutes(group, routes)
+}
+
+func diagnosticRoutes(handler *handlers.HTTPHandler) []routeConfig {
 	diagnosticGroup := []routeConfig{
 		{
 			method:      http.MethodPost,
@@ -63,6 +68,13 @@ func DiagnosticRoutes(group *echo.Group, handler *handlers.HTTPHandler) {
 			},
 			description: "List diagnostic centres",
 		},
+	}
+
+	return diagnosticGroup
+}
+
+func diagnosticManagementRoutes(handler *handlers.HTTPHandler) []routeConfig {
+	diagnosticGroup := []routeConfig{
 		{
 			method:  http.MethodGet,
 			path:    "/diagnostic_centres/:diagnostic_centre_id",
@@ -111,5 +123,5 @@ func DiagnosticRoutes(group *echo.Group, handler *handlers.HTTPHandler) {
 		},
 	}
 
-	registerRoutes(group, diagnosticGroup)
+	return diagnosticGroup
 }

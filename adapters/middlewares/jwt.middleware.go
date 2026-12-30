@@ -14,7 +14,7 @@ import (
 )
 
 // JWTConfig returns an enhanced JWT configuration for Echo middleware
-func jWTConfig(secret string) echojwt.Config {
+func jwtConfig(secret string) echojwt.Config {
 	return echojwt.Config{
 		NewClaimsFunc: func(context echo.Context) jwt.Claims {
 			return new(domain.JwtCustomClaimsDTO)
@@ -46,44 +46,11 @@ func jWTConfig(secret string) echojwt.Config {
 				utils.LogField{Key: "remote_ip", Value: c.RealIP()},
 				utils.LogField{Key: "has_auth_header", Value: authHeader != ""})
 
-			// Check Authorization header format first
-			if authHeader != "" {
-				parts := strings.Split(authHeader, " ")
-				if len(parts) != 2 {
-					return echo.NewHTTPError(http.StatusUnauthorized, "Invalid Authorization header format. Use 'Bearer <token>'")
-				}
-				if parts[0] != authScheme {
-					return echo.NewHTTPError(http.StatusUnauthorized, "Invalid Authorization scheme. Use 'Bearer'")
-				}
-				// If header exists but jwt.Error is missing, the token format is wrong
-				if err == nil {
-					return echo.NewHTTPError(http.StatusUnauthorized, "Malformed JWT token")
-				}
+			if headerErr := authorizationHeaderError(authHeader, err); headerErr != nil {
+				return headerErr
 			}
 
-			switch err {
-			case echojwt.ErrJWTMissing:
-				return echo.NewHTTPError(http.StatusUnauthorized, "Missing JWT token")
-			case echojwt.ErrJWTInvalid:
-				return echo.NewHTTPError(http.StatusUnauthorized, "Invalid JWT token: token signature is invalid")
-			default:
-				if err != nil {
-					errMsg := err.Error()
-					switch {
-					case errMsg == "token is expired" || errMsg == "Token is expired":
-						return echo.NewHTTPError(http.StatusUnauthorized, "Expired JWT token")
-					case strings.Contains(errMsg, "signing method"):
-						return echo.NewHTTPError(http.StatusUnauthorized, "Invalid JWT token: incorrect signing method")
-					case strings.Contains(errMsg, "claims"):
-						return echo.NewHTTPError(http.StatusUnauthorized, "Invalid JWT token: malformed claims")
-					case strings.Contains(errMsg, "token contains an invalid number of segments"):
-						return echo.NewHTTPError(http.StatusUnauthorized, "Malformed JWT token: invalid token format")
-					default:
-						return echo.NewHTTPError(http.StatusUnauthorized, "Malformed JWT token: "+errMsg)
-					}
-				}
-				return echo.NewHTTPError(http.StatusUnauthorized, "Invalid or missing JWT token")
-			}
+			return jwtAuthenticationError(err)
 		},
 		SuccessHandler: func(c echo.Context) {
 			token := c.Get("user").(*jwt.Token)
@@ -94,6 +61,51 @@ func jWTConfig(secret string) echojwt.Config {
 				utils.LogField{Key: "user_type", Value: claims.UserType},
 				utils.LogField{Key: "path", Value: c.Request().URL.Path})
 		},
+	}
+}
+
+func authorizationHeaderError(authHeader string, err error) error {
+	if authHeader == "" {
+		return nil
+	}
+
+	parts := strings.Split(authHeader, " ")
+	if len(parts) != 2 {
+		return echo.NewHTTPError(http.StatusUnauthorized, "Invalid Authorization header format. Use 'Bearer <token>'")
+	}
+	if parts[0] != authScheme {
+		return echo.NewHTTPError(http.StatusUnauthorized, "Invalid Authorization scheme. Use 'Bearer'")
+	}
+	if err == nil {
+		return echo.NewHTTPError(http.StatusUnauthorized, "Malformed JWT token")
+	}
+	return nil
+}
+
+func jwtAuthenticationError(err error) error {
+	switch err {
+	case echojwt.ErrJWTMissing:
+		return echo.NewHTTPError(http.StatusUnauthorized, "Missing JWT token")
+	case echojwt.ErrJWTInvalid:
+		return echo.NewHTTPError(http.StatusUnauthorized, "Invalid JWT token: token signature is invalid")
+	}
+
+	if err == nil {
+		return echo.NewHTTPError(http.StatusUnauthorized, "Invalid or missing JWT token")
+	}
+
+	errMsg := err.Error()
+	switch {
+	case errMsg == "token is expired" || errMsg == "Token is expired":
+		return echo.NewHTTPError(http.StatusUnauthorized, "Expired JWT token")
+	case strings.Contains(errMsg, "signing method"):
+		return echo.NewHTTPError(http.StatusUnauthorized, "Invalid JWT token: incorrect signing method")
+	case strings.Contains(errMsg, "claims"):
+		return echo.NewHTTPError(http.StatusUnauthorized, "Invalid JWT token: malformed claims")
+	case strings.Contains(errMsg, "token contains an invalid number of segments"):
+		return echo.NewHTTPError(http.StatusUnauthorized, "Malformed JWT token: invalid token format")
+	default:
+		return echo.NewHTTPError(http.StatusUnauthorized, "Malformed JWT token: "+errMsg)
 	}
 }
 
@@ -129,7 +141,7 @@ func ConditionalJWTMiddleware(jwtSecret string) echo.MiddlewareFunc {
 				return next(c)
 			}
 
-			cfg := jWTConfig(jwtSecret)
+			cfg := jwtConfig(jwtSecret)
 			cfg.ErrorHandler = func(c echo.Context, err error) error {
 				return c.JSON(http.StatusUnauthorized, map[string]string{"error": "missing or malformed jwt"})
 			}

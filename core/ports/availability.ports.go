@@ -15,7 +15,7 @@ type AvailabilityRepository interface {
 
 	GetDiagnosticAvailability(
 		ctx context.Context,
-		diagnostic_id string,
+		diagnosticID string,
 	) ([]*db.DiagnosticCentreAvailability, error)
 
 	UpdateAvailability(

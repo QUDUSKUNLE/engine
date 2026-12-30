@@ -1,17 +1,17 @@
 package ai
 
 type AIAdaptor struct {
-	open_api_key string
-	OCR          *TesseractOCR
-	Anomaly      *AnomalyDetection
-	Report       *AutomatedReport
-	Decision     *DecisionSupport
-	Analysis     *ImageAnalysis
-	Package      *PackageAnalysis
+	openAPIKey string
+	OCR        *TesseractOCR
+	Anomaly    *AnomalyDetection
+	Report     *AutomatedReport
+	Decision   *DecisionSupport
+	Analysis   *ImageAnalysis
+	Package    *PackageAnalysis
 }
 
 func NewAIAdaptor(key string, opts ...Option) *AIAdaptor {
-	adaptor := &AIAdaptor{open_api_key: key}
+	adaptor := &AIAdaptor{openAPIKey: key}
 
 	// apply functional options
 	for _, opt := range opts {

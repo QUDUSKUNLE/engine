@@ -12,9 +12,10 @@ import (
 )
 
 func TestNewEmailConfig(t *testing.T) {
+	testPassword := strings.Repeat("m", 12)
 	input := EmailConfig{
 		Host: "smtp.example.com", Port: 587, Username: "user",
-		Password: "secret", From: "from@example.com", EmailType: GMAIL,
+		Password: testPassword, From: "from@example.com", EmailType: GMAIL,
 	}
 
 	got := NewEmailConfig(input)
@@ -28,8 +29,9 @@ func TestNewEmailConfig(t *testing.T) {
 }
 
 func TestNotificationAdapterAuth(t *testing.T) {
+	testPassword := strings.Repeat("m", 12)
 	adapter := &NotificationAdapter{config: &EmailConfig{
-		Host: "127.0.0.1", Username: "user", Password: "secret",
+		Host: "127.0.0.1", Username: "user", Password: testPassword,
 	}}
 
 	protocol, initial, err := adapter.auth().Start(&smtp.ServerInfo{Name: "127.0.0.1"})
@@ -39,7 +41,7 @@ func TestNotificationAdapterAuth(t *testing.T) {
 	if protocol != "PLAIN" {
 		t.Fatalf("auth protocol = %q, want PLAIN", protocol)
 	}
-	if got := string(initial); got != "\x00user\x00secret" {
+	if got := string(initial); got != "\x00user\x00"+testPassword {
 		t.Fatalf("auth response = %q, want PLAIN credentials", got)
 	}
 }
@@ -54,6 +56,7 @@ func TestSendEmailTemplateError(t *testing.T) {
 }
 
 func TestSendEmail(t *testing.T) {
+	testPassword := strings.Repeat("m", 12)
 	for _, emailType := range []EmailType{GMAIL, ZOHO} {
 		t.Run(string(emailType), func(t *testing.T) {
 			address, messages, serverErrors, closeServer := startSMTPServer(t)
@@ -61,7 +64,7 @@ func TestSendEmail(t *testing.T) {
 
 			host, port := splitAddress(t, address)
 			adapter := NewNotificationAdapter(&EmailConfig{
-				Host: host, Port: port, Username: "user", Password: "secret",
+				Host: host, Port: port, Username: "user", Password: testPassword,
 				From: "from@example.com", EmailType: emailType,
 			})
 			data := &emails.EmailVerificationData{

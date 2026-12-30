@@ -31,18 +31,17 @@ func GetConfig(
 	con EnvConfiguration,
 ) *CronConfig {
 	once.Do(func() {
-
 		// Initialize repositories
-		port, err := strconv.Atoi(con.EMAIL_PORT)
+		port, err := strconv.Atoi(con.EmailPort)
 		if err != nil {
 			log.Fatal("Invalid EMAIL_PORT:", err)
 		}
 		emailConfig := ex.NewEmailConfig(ex.EmailConfig{
-			Host:     con.EMAIL_HOST,
+			Host:     con.EmailHost,
 			Port:     port,
-			Username: con.EMAIL_USERNAME,
-			Password: con.EMAIL_APP_PASSWORD,
-			From:     con.EMAIL_FROM_ADDRESS,
+			Username: con.EmailUsername,
+			Password: con.EmailAppPassword,
+			From:     con.EmailFromAddress,
 		})
 		notificationSvc := ex.NewNotificationAdapter(emailConfig)
 

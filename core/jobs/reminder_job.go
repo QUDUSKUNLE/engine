@@ -12,7 +12,10 @@ import (
 
 func (job *ReminderJob) Start() {
 	// Run every hour to check for appointments that need reminders
-	job.scheduler.Every(1).Hour().Do(job.sendAppointmentReminders)
+	if _, err := job.scheduler.Every(1).Hour().Do(job.sendAppointmentReminders); err != nil {
+		utils.Error("Failed to schedule appointment reminders",
+			utils.LogField{Key: "error", Value: err.Error()})
+	}
 	job.scheduler.StartAsync()
 
 	utils.Info("Reminder job manager started")
@@ -64,7 +67,6 @@ func (job *ReminderJob) sendAppointmentReminders() {
 }
 
 func (job *ReminderJob) SendReminderEmail(param *db.GetUpComingAppointmentsRow) error {
-
 	data := emails.AppointmentEmailData{
 		EmailData: emails.EmailData{
 			AppName: "Diagnoxix",

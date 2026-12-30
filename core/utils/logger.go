@@ -101,7 +101,7 @@ func InitLogger(config ...LogConfig) error {
 	go func() {
 		c := make(chan os.Signal, 1)
 		<-c
-		Logger.Sync()
+		_ = Logger.Sync()
 	}()
 
 	Logger.Info("Logger initialized",

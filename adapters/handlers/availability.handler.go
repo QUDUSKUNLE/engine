@@ -18,8 +18,8 @@ import (
 // @Failure 404 {object} handlers.NOT_FOUND_ERROR "NOT_FOUND_ERROR"
 // @Failure 500 {object} handlers.INTERNAL_SERVER_ERROR "INTERNAL_SERVER_ERROR"
 // @Router /v1/availability [post]
-func (handler *HTTPHandler) CreateAvailability(context echo.Context) error {
-	return handler.service.CreateAvailability(context)
+func (h *HTTPHandler) CreateAvailability(c echo.Context) error {
+	return h.service.CreateAvailability(c)
 }
 
 // GetAvailability retrieves availability slots for a diagnostic centre
@@ -38,8 +38,8 @@ func (handler *HTTPHandler) CreateAvailability(context echo.Context) error {
 // @Failure 404 {object} handlers.NOT_FOUND_ERROR "NOT_FOUND_ERROR"
 // @Failure 500 {object} handlers.INTERNAL_SERVER_ERROR "INTERNAL_SERVER_ERROR"
 // @Router /v1/availability/{diagnostic_centre_id} [get]
-func (handler *HTTPHandler) GetAvailability(context echo.Context) error {
-	return handler.service.GetAvailability(context)
+func (h *HTTPHandler) GetAvailability(c echo.Context) error {
+	return h.service.GetAvailability(c)
 }
 
 // @Summary Update availability for a diagnostic centre
@@ -77,8 +77,8 @@ func (h *HTTPHandler) UpdateAvailability(c echo.Context) error {
 // @Failure 404 {object} handlers.NOT_FOUND_ERROR "NOT_FOUND_ERROR"
 // @Failure 500 {object} handlers.INTERNAL_SERVER_ERROR "INTERNAL_SERVER_ERROR"
 // @Router /v1/availability/{diagnostic_centre_id} [put]
-func (handler *HTTPHandler) UpdateManyAvailability(context echo.Context) error {
-	return handler.service.UpdateManyAvailability(context)
+func (h *HTTPHandler) UpdateManyAvailability(c echo.Context) error {
+	return h.service.UpdateManyAvailability(c)
 }
 
 // @Summary Delete availability for a diagnostic centre

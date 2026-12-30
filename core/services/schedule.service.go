@@ -75,9 +75,9 @@ func (service *ServicesHandler) UpdateDiagnosticSchedule(context echo.Context) e
 			return utils.ErrorResponse(http.StatusBadRequest, errors.New(utils.ErrScheduleTimeFormatParsing), context)
 		}
 	}
-	schedule_id := context.Param(utils.ScheduleID)
+	scheduleID := context.Param(utils.ScheduleID)
 	body := db.Update_Diagnostic_ScheduleParams{
-		ID:             schedule_id,
+		ID:             scheduleID,
 		ScheduleTime:   scheduleTime,
 		TestType:       dto.TestType,
 		ScheduleStatus: dto.ScheduleStatus,
@@ -168,16 +168,16 @@ func (service *ServicesHandler) UpdateDiagnosticScheduleByCentre(context echo.Co
 	}
 
 	// Get and validate path parameters
-	schedule_id := context.Param(utils.ScheduleID)
-	diagnostic_centre_id := context.Param(utils.DiagnosticCentreID)
-	if schedule_id == "" || diagnostic_centre_id == "" {
+	scheduleID := context.Param(utils.ScheduleID)
+	diagnosticCentreID := context.Param(utils.DiagnosticCentreID)
+	if scheduleID == "" || diagnosticCentreID == "" {
 		return echo.NewHTTPError(http.StatusBadRequest, utils.MissingParameters)
 	}
 
 	req := db.Update_Diagnostic_Schedule_By_CentreParams{
-		DiagnosticCentreID: diagnostic_centre_id,
+		DiagnosticCentreID: diagnosticCentreID,
 		AcceptanceStatus:   body.AcceptanceStatus,
-		ID:                 schedule_id,
+		ID:                 scheduleID,
 	}
 	response, err := service.schedulePort.UpdateDiagnosticScheduleByCentre(context.Request().Context(), req)
 	if err != nil {
@@ -191,8 +191,8 @@ func (service *ServicesHandler) UpdateDiagnosticScheduleByCentre(context echo.Co
 			// Log unexpected errors for debugging
 			utils.Error("Failed to update diagnostic schedule",
 				utils.LogField{Key: "error", Value: err.Error()},
-				utils.LogField{Key: "diagnostic_centre_id", Value: diagnostic_centre_id},
-				utils.LogField{Key: "schedule_id", Value: schedule_id})
+				utils.LogField{Key: "diagnostic_centre_id", Value: diagnosticCentreID},
+				utils.LogField{Key: "schedule_id", Value: scheduleID})
 			return echo.NewHTTPError(http.StatusInternalServerError, utils.FailedToUpdateSchedule)
 		}
 	}

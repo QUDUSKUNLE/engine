@@ -48,61 +48,49 @@ func (service *ServicesHandler) CreateDiagnosticCentre(context echo.Context) err
 			utils.LogField{Key: "error", Value: err.Error()})
 		return utils.ErrorResponse(http.StatusInternalServerError, err, context)
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	// Make this a transaction
 	// Create diagnostic centre
-	diagnostic_centre, err := tx.CreateDiagnosticCentre(ctx, *params)
+	diagnosticCentre, err := tx.CreateDiagnosticCentre(ctx, *params)
 	if err != nil {
 		utils.Error("Failed to create diagnostic centre",
 			utils.LogField{Key: "error", Value: err.Error()},
 			utils.LogField{Key: "user_id", Value: currentUser.UserID.String()},
 			utils.LogField{Key: "diagnostic_centre", Value: params})
-		switch {
-		case strings.Contains(err.Error(), "unique_admin_id"):
-			return echo.NewHTTPError(http.StatusConflict, "Manager is already assigned to another diagnostic centre")
-		case strings.Contains(err.Error(), "diagnostic_centres_latitude_longitude_key"):
-			return echo.NewHTTPError(http.StatusConflict, "Latitude and Longitude already assigned to a centre")
-		case strings.Contains(err.Error(), "diagnostic_centres_diagnostic_centre_name_created_by_longit_key"):
-			return echo.NewHTTPError(http.StatusConflict, "Diagnostic centre name with the location already exists")
-		case errors.Is(err, utils.ErrDatabaseError):
-			return echo.NewHTTPError(http.StatusInternalServerError, "Database error occurred")
-		case errors.Is(err, utils.ErrInvalidInput):
-			return echo.NewHTTPError(http.StatusBadRequest, "Invalid diagnostic centre data")
-		case errors.Is(err, utils.ErrConflictError):
-			return echo.NewHTTPError(http.StatusConflict, utils.ErrConflictError.Error())
-		default:
-			return echo.NewHTTPError(http.StatusInternalServerError, "Failed to create diagnostic centre")
-		}
+		return diagnosticCentreCreationError(err)
 	}
 	// Implement test Price here
-	buildPrice, err := buildTestPrice(dto, diagnostic_centre.ID)
+	buildPrice, err := buildTestPrice(dto, diagnosticCentre.ID)
 	if err != nil {
 		utils.Error("Failed to build test prices",
 			utils.LogField{Key: "error", Value: err.Error()})
 		return utils.ErrorResponse(http.StatusBadRequest, err, context)
 	}
-	test_price, err := tx.CreateTestPrice(ctx, *buildPrice)
+	testPrice, err := tx.CreateTestPrice(ctx, *buildPrice)
 	if err != nil {
 		utils.Error("Failed to submit test price",
 			utils.LogField{Key: "error", Value: err.Error()},
-			utils.LogField{Key: "admin_id", Value: dto.AdminId.String()})
+			utils.LogField{Key: "admin_id", Value: dto.AdminID.String()})
 		return utils.ErrorResponse(http.StatusBadRequest, err, context)
 	}
 
-	response, _ := utils.MarshalJSONField(test_price)
+	response, err := utils.MarshalJSONField(testPrice)
+	if err != nil {
+		return utils.ErrorResponse(http.StatusInternalServerError, err, context)
+	}
 
 	centreRow := &db.List_Diagnostic_Centres_ByOwnerRow{
-		ID:                   diagnostic_centre.ID,
-		DiagnosticCentreName: diagnostic_centre.DiagnosticCentreName,
-		Latitude:             diagnostic_centre.Latitude,
-		Longitude:            diagnostic_centre.Longitude,
-		Address:              diagnostic_centre.Address,
-		Contact:              diagnostic_centre.Contact,
-		Doctors:              diagnostic_centre.Doctors,
-		AvailableTests:       diagnostic_centre.AvailableTests,
-		CreatedAt:            diagnostic_centre.CreatedAt,
-		UpdatedAt:            diagnostic_centre.UpdatedAt,
+		ID:                   diagnosticCentre.ID,
+		DiagnosticCentreName: diagnosticCentre.DiagnosticCentreName,
+		Latitude:             diagnosticCentre.Latitude,
+		Longitude:            diagnosticCentre.Longitude,
+		Address:              diagnosticCentre.Address,
+		Contact:              diagnosticCentre.Contact,
+		Doctors:              diagnosticCentre.Doctors,
+		AvailableTests:       diagnosticCentre.AvailableTests,
+		CreatedAt:            diagnosticCentre.CreatedAt,
+		UpdatedAt:            diagnosticCentre.UpdatedAt,
 		TestPrices:           response,
 	}
 	res, err := buildDiagnosticCentreResponseFromRow(centreRow)
@@ -118,6 +106,25 @@ func (service *ServicesHandler) CreateDiagnosticCentre(context echo.Context) err
 	}
 
 	return utils.ResponseMessage(http.StatusCreated, res, context)
+}
+
+func diagnosticCentreCreationError(err error) error {
+	switch {
+	case strings.Contains(err.Error(), "unique_admin_id"):
+		return echo.NewHTTPError(http.StatusConflict, "Manager is already assigned to another diagnostic centre")
+	case strings.Contains(err.Error(), "diagnostic_centres_latitude_longitude_key"):
+		return echo.NewHTTPError(http.StatusConflict, "Latitude and Longitude already assigned to a centre")
+	case strings.Contains(err.Error(), "diagnostic_centres_diagnostic_centre_name_created_by_longit_key"):
+		return echo.NewHTTPError(http.StatusConflict, "Diagnostic centre name with the location already exists")
+	case errors.Is(err, utils.ErrDatabaseError):
+		return echo.NewHTTPError(http.StatusInternalServerError, "Database error occurred")
+	case errors.Is(err, utils.ErrInvalidInput):
+		return echo.NewHTTPError(http.StatusBadRequest, "Invalid diagnostic centre data")
+	case errors.Is(err, utils.ErrConflictError):
+		return echo.NewHTTPError(http.StatusConflict, utils.ErrConflictError.Error())
+	default:
+		return echo.NewHTTPError(http.StatusInternalServerError, "Failed to create diagnostic centre")
+	}
 }
 
 func (service *ServicesHandler) GetDiagnosticCentre(context echo.Context) error {
@@ -235,52 +242,9 @@ func (service *ServicesHandler) GetDiagnosticCentreByManagerOrOwner(context echo
 		}
 	}
 
-	// Convert response to common format
-	var centreRow *db.List_Diagnostic_Centres_ByOwnerRow
-
-	switch v := diagnosticCentre.(type) {
-	case *db.Get_Diagnostic_CentreRow:
-		centreRow = &db.List_Diagnostic_Centres_ByOwnerRow{
-			ID:                   v.ID,
-			DiagnosticCentreName: v.DiagnosticCentreName,
-			Latitude:             v.Latitude,
-			Longitude:            v.Longitude,
-			Address:              v.Address,
-			Contact:              v.Contact,
-			Doctors:              v.Doctors,
-			AvailableTests:       v.AvailableTests,
-			CreatedAt:            v.CreatedAt,
-			UpdatedAt:            v.UpdatedAt,
-			Availability:         v.Availability,
-			TestPrices:           v.TestPrices,
-			AdminID:              v.AdminID,
-			AdminAssignedAt:      v.AdminAssignedAt,
-			AdminAssignedBy:      v.AdminAssignedBy,
-			AdminStatus:          v.AdminStatus,
-		}
-	case *db.DiagnosticCentre:
-		centreRow = &db.List_Diagnostic_Centres_ByOwnerRow{
-			ID:                   v.ID,
-			DiagnosticCentreName: v.DiagnosticCentreName,
-			Latitude:             v.Latitude,
-			Longitude:            v.Longitude,
-			Address:              v.Address,
-			Contact:              v.Contact,
-			Doctors:              v.Doctors,
-			AvailableTests:       v.AvailableTests,
-			CreatedAt:            v.CreatedAt,
-			UpdatedAt:            v.UpdatedAt,
-			AdminID:              v.AdminID,
-			AdminAssignedAt:      v.AdminAssignedAt,
-			AdminAssignedBy:      v.AdminAssignedBy,
-			AdminStatus:          v.AdminStatus,
-		}
-	default:
-		return utils.ErrorResponse(
-			http.StatusInternalServerError,
-			errors.New("invalid diagnostic centre data type"),
-			context,
-		)
+	centreRow, err := diagnosticCentreToOwnerRow(diagnosticCentre)
+	if err != nil {
+		return utils.ErrorResponse(http.StatusInternalServerError, err, context)
 	}
 
 	// Build response
@@ -290,6 +254,49 @@ func (service *ServicesHandler) GetDiagnosticCentreByManagerOrOwner(context echo
 	}
 
 	return utils.ResponseMessage(http.StatusOK, res, context)
+}
+
+func diagnosticCentreToOwnerRow(centre interface{}) (*db.List_Diagnostic_Centres_ByOwnerRow, error) {
+	switch value := centre.(type) {
+	case *db.Get_Diagnostic_CentreRow:
+		return &db.List_Diagnostic_Centres_ByOwnerRow{
+			ID:                   value.ID,
+			DiagnosticCentreName: value.DiagnosticCentreName,
+			Latitude:             value.Latitude,
+			Longitude:            value.Longitude,
+			Address:              value.Address,
+			Contact:              value.Contact,
+			Doctors:              value.Doctors,
+			AvailableTests:       value.AvailableTests,
+			CreatedAt:            value.CreatedAt,
+			UpdatedAt:            value.UpdatedAt,
+			Availability:         value.Availability,
+			TestPrices:           value.TestPrices,
+			AdminID:              value.AdminID,
+			AdminAssignedAt:      value.AdminAssignedAt,
+			AdminAssignedBy:      value.AdminAssignedBy,
+			AdminStatus:          value.AdminStatus,
+		}, nil
+	case *db.DiagnosticCentre:
+		return &db.List_Diagnostic_Centres_ByOwnerRow{
+			ID:                   value.ID,
+			DiagnosticCentreName: value.DiagnosticCentreName,
+			Latitude:             value.Latitude,
+			Longitude:            value.Longitude,
+			Address:              value.Address,
+			Contact:              value.Contact,
+			Doctors:              value.Doctors,
+			AvailableTests:       value.AvailableTests,
+			CreatedAt:            value.CreatedAt,
+			UpdatedAt:            value.UpdatedAt,
+			AdminID:              value.AdminID,
+			AdminAssignedAt:      value.AdminAssignedAt,
+			AdminAssignedBy:      value.AdminAssignedBy,
+			AdminStatus:          value.AdminStatus,
+		}, nil
+	default:
+		return nil, errors.New("invalid diagnostic centre data type")
+	}
 }
 
 func (service *ServicesHandler) SearchDiagnosticCentre(context echo.Context) error {
@@ -349,13 +356,13 @@ func (service *ServicesHandler) UpdateDiagnosticCentre(context echo.Context) err
 		return utils.ErrorResponse(http.StatusUnauthorized, err, context)
 	}
 	body, _ := context.Get(utils.ValidatedBodyDTO).(*domain.UpdateDiagnosticBodyDTO)
-	param_id := context.Param(utils.DiagnosticCentreID)
+	paramID := context.Param(utils.DiagnosticCentreID)
 	dto, err := buildUpdateDiagnosticCentreByOwnerParams(body)
 	if err != nil {
 		return utils.ErrorResponse(http.StatusBadRequest, err, context)
 	}
 
-	dto.ID = param_id
+	dto.ID = paramID
 	dto.CreatedBy = currentUser.UserID.String()
 	if body.ADMINID != uuid.Nil {
 		dto.AdminAssignedBy = pgtype.UUID{Bytes: currentUser.UserID, Valid: true}
@@ -394,6 +401,9 @@ func (service *ServicesHandler) UpdateDiagnosticCentre(context echo.Context) err
 	}
 
 	resp, err := service.diagnosticPort.GetDiagnosticWithPrices(ctx, response.ID)
+	if err != nil {
+		return utils.ErrorResponse(http.StatusInternalServerError, err, context)
+	}
 
 	row := &db.List_Diagnostic_Centres_ByOwnerRow{
 		ID:                   resp.ID,
@@ -529,9 +539,9 @@ func (service *ServicesHandler) GetDiagnosticCentresByOwner(context echo.Context
 	}
 
 	result := make([]map[string]interface{}, 0, len(response))
-	var total_available int64
+	var totalAvailable int64
 	for _, centre := range response {
-		total_available = centre.TotalAvailable
+		totalAvailable = centre.TotalAvailable
 		// Convert DiagnosticCentre to Get_Nearest_Diagnostic_CentresRow
 		centreRow := &db.List_Diagnostic_Centres_ByOwnerRow{
 			ID:                   centre.ID,
@@ -564,8 +574,8 @@ func (service *ServicesHandler) GetDiagnosticCentresByOwner(context echo.Context
 		"pagination": map[string]interface{}{
 			"page":        (params.GetOffset() / params.GetLimit()) + 1,
 			"limit":       params.GetLimit(),
-			"total":       total_available,
-			"total_pages": int(math.Ceil(float64(total_available) / float64(params.GetLimit()))),
+			"total":       totalAvailable,
+			"total_pages": int(math.Ceil(float64(totalAvailable) / float64(params.GetLimit()))),
 		},
 	}
 	return utils.ResponseMessage(http.StatusOK, output, context)
@@ -580,10 +590,10 @@ func (service *ServicesHandler) GetDiagnosticCentreStats(context echo.Context) e
 	}
 
 	// Get diagnostic centre ID
-	centre_id := context.Param(utils.DiagnosticCentreID)
+	centreID := context.Param(utils.DiagnosticCentreID)
 
 	centre, err := service.diagnosticPort.GetDiagnosticCentreByManager(context.Request().Context(), db.Get_Diagnostic_Centre_ByManagerParams{
-		ID:      centre_id,
+		ID:      centreID,
 		AdminID: pgtype.UUID{Bytes: admin.UserID, Valid: true},
 	})
 	if err != nil {
@@ -801,7 +811,7 @@ func (service *ServicesHandler) AssignAdmin(context echo.Context) error {
 
 	ctx := context.Request().Context()
 	// Verify ownership
-	diagnostic_centre, err := service.diagnosticPort.GetDiagnosticCentreByOwner(ctx, db.Get_Diagnostic_Centre_ByOwnerParams{
+	diagnosticCentre, err := service.diagnosticPort.GetDiagnosticCentreByOwner(ctx, db.Get_Diagnostic_Centre_ByOwnerParams{
 		ID:        manager.ID.String(),
 		CreatedBy: currentUser.UserID.String(),
 	})
@@ -821,7 +831,7 @@ func (service *ServicesHandler) AssignAdmin(context echo.Context) error {
 	}
 
 	var address domain.Address
-	if err := utils.UnmarshalJSONField(diagnostic_centre.Address, &address); err != nil {
+	if err := utils.UnmarshalJSONField(diagnosticCentre.Address, &address); err != nil {
 		utils.Error("Error unmarshal diagnostic centre address",
 			utils.LogField{Key: "error", Value: err.Error()},
 			utils.LogField{Key: "diagnostic_centre_id", Value: manager.ID})
@@ -829,7 +839,7 @@ func (service *ServicesHandler) AssignAdmin(context echo.Context) error {
 	}
 
 	var managerDetails domain.ManagerDetails
-	if err := utils.UnmarshalJSONField(diagnostic_centre.ManagerDetails, &managerDetails); err != nil {
+	if err := utils.UnmarshalJSONField(diagnosticCentre.ManagerDetails, &managerDetails); err != nil {
 		utils.Error("Error unmarshal diagnostic manager details",
 			utils.LogField{Key: "error", Value: err.Error()},
 			utils.LogField{Key: "diagnostic_centre_id", Value: manager.ID})
@@ -839,7 +849,7 @@ func (service *ServicesHandler) AssignAdmin(context echo.Context) error {
 	add := fmt.Sprintf("%s %s %s %s", address.Street, address.City, address.State, address.Country)
 	emailData := &emails.DiagnosticCentreManagement{
 		Name:          managerDetails.FullName,
-		CentreName:    diagnostic_centre.DiagnosticCentreName,
+		CentreName:    diagnosticCentre.DiagnosticCentreName,
 		CentreAddress: add,
 	}
 	go service.EmailService(

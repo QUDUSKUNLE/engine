@@ -6443,7 +6443,7 @@ const docTemplate = `{
                     "properties": {
                         "token": {
                             "type": "string",
-                            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYjE5NDFiNTEtZDc0ZS00ZmFlLWI5MGQtMDU2ZWNhYjk1NTRiIiwidXNlcl90eXBlIjoiUEFUSUVOVCIsImRpYWdub3N0aWNfaWQiOiIwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAiLCJleHAiOjE3NzA0ODA0NjYsIm5iZiI6MTc2NjU5MjQ2NiwiaWF0IjoxNzY2NTkyNDY2fQ.Ok1nv-f3GU7pYYwzNC2WZ2PX8C7sYq07l-rbsFD_UR"
+                            "example": "example-jwt-token"
                         },
                         "user_type": {
                             "type": "string",

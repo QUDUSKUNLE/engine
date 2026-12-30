@@ -68,41 +68,59 @@ func bindAndValidateDTO(
 	bindFunc func(interface{}) error,
 	setKey string,
 ) error {
-	// STEP 1: Read raw body
 	body := make(map[string]interface{})
 	if err := c.Bind(&body); err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, "Invalid JSON format")
 	}
 
-	// STEP 3: Create DTO
 	dto := dtoFactory()
-
 	if err := bindFunc(dto); err != nil {
-		// 🔥 Try to detect which field caused UUID issue
-		for key, value := range body {
-			if str, ok := value.(string); ok {
-				if len(str) != 36 && looksLikeUUIDField(key) {
-					utils.Error("Failed to bind request data",
-						utils.LogField{Key: "error", Value: err.Error()},
-						utils.LogField{Key: "path", Value: c.Path()},
-						utils.LogField{Key: key, Value: str},
-						utils.LogField{Key: "method", Value: c.Request().Method})
-					return echo.NewHTTPError(
-						http.StatusBadRequest,
-						fmt.Sprintf("Invalid UUID for field '%s': %s", key, str),
-					)
-				}
-			}
+		return handleDTOBindError(c, body, err)
+	}
+
+	if err := prepareDTO(c, dto); err != nil {
+		return err
+	}
+
+	if err := c.Validate(dto); err != nil {
+		return err
+	}
+
+	utils.Info("Request data validated successfully",
+		utils.LogField{Key: "path", Value: c.Path()},
+		utils.LogField{Key: "method", Value: c.Request().Method},
+		utils.LogField{Key: "dto_type", Value: fmt.Sprintf("%T", dto)})
+
+	c.Set(setKey, dto)
+	return nil
+}
+
+func handleDTOBindError(c echo.Context, body map[string]interface{}, bindErr error) error {
+	for key, value := range body {
+		str, ok := value.(string)
+		if !ok || len(str) == 36 || !looksLikeUUIDField(key) {
+			continue
 		}
 
 		utils.Error("Failed to bind request data",
-			utils.LogField{Key: "error", Value: err.Error()},
+			utils.LogField{Key: "error", Value: bindErr.Error()},
 			utils.LogField{Key: "path", Value: c.Path()},
+			utils.LogField{Key: key, Value: str},
 			utils.LogField{Key: "method", Value: c.Request().Method})
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid request data: %v", err))
+		return echo.NewHTTPError(
+			http.StatusBadRequest,
+			fmt.Sprintf("Invalid UUID for field '%s': %s", key, str),
+		)
 	}
 
-	// Handle medical record creation specially
+	utils.Error("Failed to bind request data",
+		utils.LogField{Key: "error", Value: bindErr.Error()},
+		utils.LogField{Key: "path", Value: c.Path()},
+		utils.LogField{Key: "method", Value: c.Request().Method})
+	return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid request data: %v", bindErr))
+}
+
+func prepareDTO(c echo.Context, dto interface{}) error {
 	if v, ok := dto.(*domain.CreateMedicalRecordDTO); ok {
 		if err := handleMedicalRecordDTO(c, v); err != nil {
 			return err
@@ -122,16 +140,6 @@ func bindAndValidateDTO(
 		}
 	}
 
-	if err := c.Validate(dto); err != nil {
-		return err
-	}
-
-	utils.Info("Request data validated successfully",
-		utils.LogField{Key: "path", Value: c.Path()},
-		utils.LogField{Key: "method", Value: c.Request().Method},
-		utils.LogField{Key: "dto_type", Value: fmt.Sprintf("%T", dto)})
-
-	c.Set(setKey, dto)
 	return nil
 }
 
@@ -253,7 +261,9 @@ func handleJSONRequest(c echo.Context) func(interface{}) error {
 	if err != nil {
 		utils.Error("Failed to read request body",
 			utils.LogField{Key: "error", Value: err.Error()})
-		return nil
+		return func(interface{}) error {
+			return err
+		}
 	}
 	c.Request().Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
 
