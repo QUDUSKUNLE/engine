@@ -91,7 +91,6 @@ func (h *HTTPHandler) AnalyzeSymptomsHandler(c echo.Context) error {
 // @Failure 500 {object} map[string]interface{} "Internal server error"
 // @Router /v1/ai/summarize_report [post]
 func (h *HTTPHandler) GenerateReportSummaryHandler(c echo.Context) error {
-
 	_, err := services.PrivateMiddlewareContext(c, []db.UserEnum{db.UserEnumPATIENT})
 	if err != nil {
 		return utils.ErrorResponse(http.StatusUnauthorized, err, c)

@@ -80,6 +80,7 @@ type AppointmentSwagger struct {
 	UpdatedAt          string `json:"updated_at" example:"2025-06-26T20:30:00Z"`
 }
 
+//nolint:revive // Preserve the established Swagger schema identifier.
 type SUCCESS_RESPONSE struct {
 	Status  int64    `json:"status" example:"200"`
 	Success bool     `json:"success" example:"true"`
@@ -91,6 +92,8 @@ type SUCCESS_RESPONSE struct {
 // @name BAD_REQUEST
 // @property code string "BAD_REQUEST" example:"BAD_REQUEST"
 // @property message string "Error message" example:"Invalid request"
+//
+//nolint:revive // Preserve the established Swagger schema identifier.
 type BAD_REQUEST struct {
 	Status  int64 `json:"status" example:"400"`
 	Success bool  `json:"success" example:"false"`
@@ -105,6 +108,8 @@ type BAD_REQUEST struct {
 // @name UNAUTHORIZED_ERROR
 // @property code string "UNAUTHORIZED_ERROR" example:"UNAUTHORIZED_ERROR"
 // @property message string "Error message" example:"Unauthorized to perform this operation"
+//
+//nolint:revive // Preserve the established Swagger schema identifier.
 type UNAUTHORIZED_ERROR struct {
 	Status  int64 `json:"status" example:"401"`
 	Success bool  `json:"success" example:"false"`
@@ -119,6 +124,8 @@ type UNAUTHORIZED_ERROR struct {
 // @name NOT_FOUND_ERROR
 // @property code string "NOT_FOUND_ERROR" example:"NOT_FOUND_ERROR"
 // @property message string "Error message" example:"Not found error"
+//
+//nolint:revive // Preserve the established Swagger schema identifier.
 type NOT_FOUND_ERROR struct {
 	Status  int64 `json:"status" example:"404"`
 	Success bool  `json:"success" example:"false"`
@@ -133,6 +140,8 @@ type NOT_FOUND_ERROR struct {
 // @name DUPLICATE_ERROR
 // @property code string "DUPLICATE_ERROR" example:"DUPLICATE_ERROR"
 // @property message string "Error message" example:"Duplicate error"
+//
+//nolint:revive // Preserve the established Swagger schema identifier.
 type DUPLICATE_ERROR struct {
 	Status  int64 `json:"status" example:"409"`
 	Success bool  `json:"success" example:"false"`
@@ -145,17 +154,20 @@ type DUPLICATE_ERROR struct {
 // LOGIN_RESPONSE is used for Swagger documentation only
 // @Description LOGIN_RESPONSE response for Swagger
 // @name LOGIN_RESPONSE
-// @property token string "Token" example:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYjE5NDFiNTEtZDc0ZS00ZmFlLWI5MGQtMDU2ZWNhYjk1NTRiIiwidXNlcl90eXBlIjoiUEFUSUVOVCIsImRpYWdub3N0aWNfaWQiOiIwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAiLCJleHAiOjE3NzA0ODA0NjYsIm5iZiI6MTc2NjU5MjQ2NiwiaWF0IjoxNzY2NTkyNDY2fQ.Ok1nv-f3GU7pYYwzNC2WZ2PX8C7sYq07l-rbsFD_UR"
+// @property token string "Token" example:"example-jwt-token"
 // @property user_type string "USerType" example:"PATIENT"
+//
+//nolint:revive // Preserve the established Swagger schema identifier.
 type LOGIN_RESPONSE struct {
 	Status  int64 `json:"status" example:"200"`
 	Success bool  `json:"success" example:"true"`
 	Data    struct {
-		Token    string `json:"token" example:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYjE5NDFiNTEtZDc0ZS00ZmFlLWI5MGQtMDU2ZWNhYjk1NTRiIiwidXNlcl90eXBlIjoiUEFUSUVOVCIsImRpYWdub3N0aWNfaWQiOiIwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAiLCJleHAiOjE3NzA0ODA0NjYsIm5iZiI6MTc2NjU5MjQ2NiwiaWF0IjoxNzY2NTkyNDY2fQ.Ok1nv-f3GU7pYYwzNC2WZ2PX8C7sYq07l-rbsFD_UR"`
+		Token    string `json:"token" example:"example-jwt-token"`
 		UserType string `json:"user_type" example:"PATIENT"`
 	}
 }
 
+//nolint:revive // Preserve the established Swagger schema identifier.
 type REQUEST_PASSWORD_RESET_RESPONSE struct {
 	Status  int64 `json:"status" example:"200"`
 	Success bool  `json:"success" example:"true"`
@@ -164,6 +176,7 @@ type REQUEST_PASSWORD_RESET_RESPONSE struct {
 	}
 }
 
+//nolint:revive // Preserve the established Swagger schema identifier.
 type RESEND_VERIFICATION_RESPONSE struct {
 	Status  int64 `json:"status" example:"200"`
 	Success bool  `json:"success" example:"true"`
@@ -177,6 +190,8 @@ type RESEND_VERIFICATION_RESPONSE struct {
 // @name DUPLICATE_ERROR
 // @property code string "UNPROCESSED_ERROR" example:"UNPROCESSED_ERROR"
 // @property message string "Error message" example:"Unprocessable entity"
+//
+//nolint:revive // Preserve the established Swagger schema identifier.
 type UNPROCESSED_ERROR struct {
 	Status  int64 `json:"status" example:"422"`
 	Success bool  `json:"success" example:"false"`
@@ -191,6 +206,8 @@ type UNPROCESSED_ERROR struct {
 // @name INTERNAL_SERVER_ERROR
 // @property code string "INTERNAL_SERVER_ERROR" example:"INTERNAL_SERVER_ERROR"
 // @property message string "Error message" example:"Internal server error"
+//
+//nolint:revive // Preserve the established Swagger schema identifier.
 type INTERNAL_SERVER_ERROR struct {
 	Status  int64 `json:"status" example:"500"`
 	Success bool  `json:"success" example:"false"`

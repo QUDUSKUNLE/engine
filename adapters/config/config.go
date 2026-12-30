@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"time"
@@ -29,43 +30,75 @@ func DBConfig() db.DBConfig {
 }
 
 type EnvConfiguration struct {
-	PORT          string
-	DATABASE_URL  string
-	JWT_KEY       string
-	ALLOW_ORIGINS string
-	APP_URL       string
+	Port         string
+	DatabaseURL  string
+	JWTKey       string
+	AllowOrigins string
+	AppURL       string
 	// Google OAuth Configuration
-	GOOGLE_CLIENT_ID     string
-	GOOGLE_CLIENT_SECRET string
-	GOOGLE_REDIRECT_URL  string
+	GoogleClientID     string
+	GoogleClientSecret string
+	GoogleRedirectURL  string
 	// Generated token
-	TOKEN_EXPIRED string
+	TokenExpired string
 	// Email Service for SendGRID
-	SEND_GRID_API_KEY string
+	SendGridAPIKey string
 	// Email Service
-	EMAIL_USERNAME     string
-	EMAIL_APP_PASSWORD string
-	EMAIL_FROM_ADDRESS string
-	EMAIL_TYPE         string
-	EMAIL_HOST         string
-	EMAIL_PORT         string
+	EmailUsername    string
+	EmailAppPassword string
+	EmailFromAddress string
+	EmailType        string
+	EmailHost        string
+	EmailPort        string
 	// Paystack Service
-	PAYSTACK_BASE_URL   string
-	PAYSTACK_SECRET_KEY string
-	PAYSTACK_PUBLIC_KEY string
+	PaystackBaseURL   string
+	PaystackSecretKey string
+	PaystackPublicKey string
 	// Meta WhatsApp configuration
+	WhatsAppAccessToken string
+	MetaAccessToken     string
+	MetaPhoneNumberID   string
+	MetaAppSecret       string
+	MetaVerifyToken     string
+	MetaGraphAPIVersion string
+	// OPEN API
+	OpenAPIKey string
+	// MONGODB_URL
+	MongoDBURL string
+	// Redis Cache
+	RedisURL string
+
+	// Legacy aliases retain compatibility with existing main and core call sites.
+	//revive:disable:var-naming
+	PORT                   string
+	DATABASE_URL           string
+	JWT_KEY                string
+	ALLOW_ORIGINS          string
+	APP_URL                string
+	GOOGLE_CLIENT_ID       string
+	GOOGLE_CLIENT_SECRET   string
+	GOOGLE_REDIRECT_URL    string
+	TOKEN_EXPIRED          string
+	SEND_GRID_API_KEY      string
+	EMAIL_USERNAME         string
+	EMAIL_APP_PASSWORD     string
+	EMAIL_FROM_ADDRESS     string
+	EMAIL_TYPE             string
+	EMAIL_HOST             string
+	EMAIL_PORT             string
+	PAYSTACK_BASE_URL      string
+	PAYSTACK_SECRET_KEY    string
+	PAYSTACK_PUBLIC_KEY    string
 	WHATSAPP_ACCESS_TOKEN  string
 	META_ACCESS_TOKEN      string
 	META_PHONE_NUMBER_ID   string
 	META_APP_SECRET        string
 	META_VERIFY_TOKEN      string
 	META_GRAPH_API_VERSION string
-	// OPEN API
-	OPEN_API_KEY string
-	// MONGODB_URL
-	MONGODB_URL string
-	// Redis Cache
-	REDIS_URL string
+	OPEN_API_KEY           string
+	MONGODB_URL            string
+	REDIS_URL              string
+	//revive:enable:var-naming
 }
 
 // LoadEnvironmentVariables loads configuration from env and .env for the MEDIVUE service.
@@ -73,45 +106,77 @@ func LoadEnvironmentVariables() (*EnvConfiguration, error) {
 	loadDotEnv()
 
 	cfg := &EnvConfiguration{
-		PORT:                   os.Getenv("PORT"),
-		DATABASE_URL:           os.Getenv("DATABASE_URL"),
-		APP_URL:                os.Getenv("APP_URL"),
-		EMAIL_HOST:             os.Getenv("EMAIL_HOST"),
-		EMAIL_TYPE:             os.Getenv("EMAIL_TYPE"),
-		EMAIL_PORT:             os.Getenv("EMAIL_PORT"),
-		JWT_KEY:                os.Getenv("JWT_SECRET_KEY"),
-		OPEN_API_KEY:           os.Getenv("OPEN_API_KEY"),
-		ALLOW_ORIGINS:          os.Getenv("ALLOW_ORIGINS"),
-		GOOGLE_CLIENT_ID:       os.Getenv("GOOGLE_CLIENT_ID"),
-		GOOGLE_CLIENT_SECRET:   os.Getenv("GOOGLE_CLIENT_SECRET"),
-		GOOGLE_REDIRECT_URL:    os.Getenv("GOOGLE_REDIRECT_URL"),
-		SEND_GRID_API_KEY:      os.Getenv("SEND_GRID_API_KEY"),
-		EMAIL_APP_PASSWORD:     os.Getenv("EMAIL_APP_PASSWORD"),
-		EMAIL_USERNAME:         os.Getenv("EMAIL_USERNAME"),
-		EMAIL_FROM_ADDRESS:     os.Getenv("EMAIL_FROM_ADDRESS"),
-		PAYSTACK_BASE_URL:      os.Getenv("PAYSTACK_BASE_URL"),
-		PAYSTACK_PUBLIC_KEY:    os.Getenv("PAYSTACK_PUBLIC_KEY"),
-		PAYSTACK_SECRET_KEY:    os.Getenv("PAYSTACK_SECRET_KEY"),
-		WHATSAPP_ACCESS_TOKEN:  os.Getenv("WHATSAPP_ACCESS_TOKEN"),
-		META_ACCESS_TOKEN:      os.Getenv("META_ACCESS_TOKEN"),
-		META_PHONE_NUMBER_ID:   os.Getenv("META_PHONE_NUMBER_ID"),
-		META_APP_SECRET:        os.Getenv("META_APP_SECRET"),
-		META_VERIFY_TOKEN:      os.Getenv("META_VERIFY_TOKEN"),
-		META_GRAPH_API_VERSION: os.Getenv("META_GRAPH_API_VERSION"),
-		REDIS_URL:              os.Getenv("REDIS_URL"),
-		MONGODB_URL:            os.Getenv("MONGODB_URL"),
-		TOKEN_EXPIRED:          os.Getenv("TOKEN_EXPIRED"),
+		Port:                os.Getenv("PORT"),
+		DatabaseURL:         os.Getenv("DATABASE_URL"),
+		AppURL:              os.Getenv("APP_URL"),
+		EmailHost:           os.Getenv("EMAIL_HOST"),
+		EmailType:           os.Getenv("EMAIL_TYPE"),
+		EmailPort:           os.Getenv("EMAIL_PORT"),
+		JWTKey:              os.Getenv("JWT_SECRET_KEY"),
+		OpenAPIKey:          os.Getenv("OPEN_API_KEY"),
+		AllowOrigins:        os.Getenv("ALLOW_ORIGINS"),
+		GoogleClientID:      os.Getenv("GOOGLE_CLIENT_ID"),
+		GoogleClientSecret:  os.Getenv("GOOGLE_CLIENT_SECRET"),
+		GoogleRedirectURL:   os.Getenv("GOOGLE_REDIRECT_URL"),
+		SendGridAPIKey:      os.Getenv("SEND_GRID_API_KEY"),
+		EmailAppPassword:    os.Getenv("EMAIL_APP_PASSWORD"),
+		EmailUsername:       os.Getenv("EMAIL_USERNAME"),
+		EmailFromAddress:    os.Getenv("EMAIL_FROM_ADDRESS"),
+		PaystackBaseURL:     os.Getenv("PAYSTACK_BASE_URL"),
+		PaystackPublicKey:   os.Getenv("PAYSTACK_PUBLIC_KEY"),
+		PaystackSecretKey:   os.Getenv("PAYSTACK_SECRET_KEY"),
+		WhatsAppAccessToken: os.Getenv("WHATSAPP_ACCESS_TOKEN"),
+		MetaAccessToken:     os.Getenv("META_ACCESS_TOKEN"),
+		MetaPhoneNumberID:   os.Getenv("META_PHONE_NUMBER_ID"),
+		MetaAppSecret:       os.Getenv("META_APP_SECRET"),
+		MetaVerifyToken:     os.Getenv("META_VERIFY_TOKEN"),
+		MetaGraphAPIVersion: os.Getenv("META_GRAPH_API_VERSION"),
+		RedisURL:            os.Getenv("REDIS_URL"),
+		MongoDBURL:          os.Getenv("MONGODB_URL"),
+		TokenExpired:        os.Getenv("TOKEN_EXPIRED"),
 	}
+	cfg.setLegacyFields()
 
 	// Validate required fields
-	if cfg.PORT == "" {
-		return nil, fmt.Errorf("missing required environment variables: PORT")
+	if cfg.Port == "" {
+		return nil, errors.New("missing required environment variables: PORT")
 	}
 
 	// Validate Google OAuth config
-	if cfg.GOOGLE_CLIENT_ID == "" || cfg.GOOGLE_CLIENT_SECRET == "" {
+	if cfg.GoogleClientID == "" || cfg.GoogleClientSecret == "" {
 		utils.Warn("Google OAuth configuration is incomplete. Google login will be unavailable.")
 	}
 
 	return cfg, nil
+}
+
+func (cfg *EnvConfiguration) setLegacyFields() {
+	cfg.PORT = cfg.Port
+	cfg.DATABASE_URL = cfg.DatabaseURL
+	cfg.JWT_KEY = cfg.JWTKey
+	cfg.ALLOW_ORIGINS = cfg.AllowOrigins
+	cfg.APP_URL = cfg.AppURL
+	cfg.GOOGLE_CLIENT_ID = cfg.GoogleClientID
+	cfg.GOOGLE_CLIENT_SECRET = cfg.GoogleClientSecret
+	cfg.GOOGLE_REDIRECT_URL = cfg.GoogleRedirectURL
+	cfg.TOKEN_EXPIRED = cfg.TokenExpired
+	cfg.SEND_GRID_API_KEY = cfg.SendGridAPIKey
+	cfg.EMAIL_USERNAME = cfg.EmailUsername
+	cfg.EMAIL_APP_PASSWORD = cfg.EmailAppPassword
+	cfg.EMAIL_FROM_ADDRESS = cfg.EmailFromAddress
+	cfg.EMAIL_TYPE = cfg.EmailType
+	cfg.EMAIL_HOST = cfg.EmailHost
+	cfg.EMAIL_PORT = cfg.EmailPort
+	cfg.PAYSTACK_BASE_URL = cfg.PaystackBaseURL
+	cfg.PAYSTACK_SECRET_KEY = cfg.PaystackSecretKey
+	cfg.PAYSTACK_PUBLIC_KEY = cfg.PaystackPublicKey
+	cfg.WHATSAPP_ACCESS_TOKEN = cfg.WhatsAppAccessToken
+	cfg.META_ACCESS_TOKEN = cfg.MetaAccessToken
+	cfg.META_PHONE_NUMBER_ID = cfg.MetaPhoneNumberID
+	cfg.META_APP_SECRET = cfg.MetaAppSecret
+	cfg.META_VERIFY_TOKEN = cfg.MetaVerifyToken
+	cfg.META_GRAPH_API_VERSION = cfg.MetaGraphAPIVersion
+	cfg.OPEN_API_KEY = cfg.OpenAPIKey
+	cfg.MONGODB_URL = cfg.MongoDBURL
+	cfg.REDIS_URL = cfg.RedisURL
 }

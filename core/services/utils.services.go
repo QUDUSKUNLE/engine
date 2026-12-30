@@ -116,7 +116,7 @@ func buildDiagnosticCentreResponseFromRow(row *db.List_Diagnostic_Centres_ByOwne
 	return buildDiagnosticCentreResponse(row, address, contact, price), nil
 }
 
-func buildTestPrice(value *domain.CreateDiagnosticDTO, diagnostic_centre_id string) (*db.Create_Test_PriceParams, error) {
+func buildTestPrice(value *domain.CreateDiagnosticDTO, diagnosticCentreID string) (*db.Create_Test_PriceParams, error) {
 	if value == nil || len(value.AvailableTests) == 0 {
 		return nil, errors.New("no available tests to build price params")
 	}
@@ -140,7 +140,7 @@ func buildTestPrice(value *domain.CreateDiagnosticDTO, diagnostic_centre_id stri
 		}
 
 		paramsList = &db.Create_Test_PriceParams{
-			Column1: append(paramsList.Column1, diagnostic_centre_id), // or
+			Column1: append(paramsList.Column1, diagnosticCentreID), // or
 			Column2: append(paramsList.Column2, string(test.TestType)),
 			Column3: append(paramsList.Column3, float64(test.Price)),
 			Column4: append(paramsList.Column4, "NGN"),
@@ -188,7 +188,7 @@ func buildCreateDiagnosticCentreParams(value *domain.CreateDiagnosticDTO) (*db.C
 
 	utils.Info("Built diagnostic centre parameters",
 		utils.LogField{Key: "centre_name", Value: value.DiagnosticCentreName},
-		utils.LogField{Key: "admin_id", Value: value.AdminId})
+		utils.LogField{Key: "admin_id", Value: value.AdminID})
 
 	return params, nil
 }
@@ -270,7 +270,6 @@ func isValidUserType(allowedTypes []db.UserEnum, userType db.UserEnum) bool {
 
 // SetDefaultPagination sets default values for pagination parameters if not provided
 func SetDefaultPagination(params PaginationParams) PaginationParams {
-
 	if params.GetLimit() <= 0 {
 		params.SetLimit(10) // Default limit
 	}
@@ -468,8 +467,10 @@ func ParseTime(dateStr string) time.Time {
 	return time.Time{}
 }
 
-func generateResetToken() string {
+func generateResetToken() (string, error) {
 	b := make([]byte, 32)
-	rand.Read(b)
-	return fmt.Sprintf("%x", b)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%x", b), nil
 }

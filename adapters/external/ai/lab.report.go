@@ -3,8 +3,6 @@ package ai
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
-	"io"
 	"net/http"
 )
 
@@ -47,7 +45,6 @@ func (open *AIAdaptor) InterpretLabResult(prompt string) (interface{}, error) {
 	if err != nil {
 		return "", err
 	}
-	// req.Header.Set("Authorization", "Bearer "+open.open_api_key)
 	req.Header.Set("Content-Type", "application/json")
 
 	client := &http.Client{}
@@ -61,8 +58,6 @@ func (open *AIAdaptor) InterpretLabResult(prompt string) (interface{}, error) {
 	if err := json.NewDecoder(resp.Body).Decode(&res); err != nil {
 		return "", err
 	}
-	bodyBytes, _ := io.ReadAll(resp.Body)
-	fmt.Println("Raw OpenAI response:", string(bodyBytes))
 
 	return res, nil
 }

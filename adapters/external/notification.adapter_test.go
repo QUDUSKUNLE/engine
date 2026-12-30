@@ -1,15 +1,17 @@
 package ex
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/diagnoxix/adapters/external/templates/emails"
 )
 
 func TestNewNotificationAdapter(t *testing.T) {
+	testPassword := strings.Repeat("n", 12)
 	config := &EmailConfig{
 		Host: "smtp.example.com", Port: 587,
-		Username: "user", Password: "secret",
+		Username: "user", Password: testPassword,
 		From: "from@example.com", EmailType: GMAIL,
 	}
 

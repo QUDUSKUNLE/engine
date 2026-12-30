@@ -24,8 +24,8 @@ func TestNewAIAdaptorAppliesOptions(t *testing.T) {
 		WithPackageAnalyzer(pkg),
 	)
 
-	if adaptor.open_api_key != "test-key" {
-		t.Fatalf("open_api_key = %q, want %q", adaptor.open_api_key, "test-key")
+	if adaptor.openAPIKey != "test-key" {
+		t.Fatalf("openAPIKey = %q, want %q", adaptor.openAPIKey, "test-key")
 	}
 	if adaptor.OCR != ocr {
 		t.Error("OCR option did not set the OCR adapter")
@@ -52,8 +52,8 @@ func TestNewAIAdaptorWithoutOptions(t *testing.T) {
 	if adaptor == nil {
 		t.Fatal("NewAIAdaptor() returned nil")
 	}
-	if adaptor.open_api_key != "test-key" {
-		t.Fatalf("open_api_key = %q, want %q", adaptor.open_api_key, "test-key")
+	if adaptor.openAPIKey != "test-key" {
+		t.Fatalf("openAPIKey = %q, want %q", adaptor.openAPIKey, "test-key")
 	}
 }
 

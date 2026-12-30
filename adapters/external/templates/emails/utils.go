@@ -29,7 +29,7 @@ func FormatNaira(amount float64) string {
 func FormatTestType(testType string) string {
 	words := strings.Split(strings.ToLower(testType), "_")
 	for i, word := range words {
-		words[i] = strings.Title(word)
+		words[i] = cases.Title(language.Und).String(word)
 	}
 	return strings.Join(words, " ")
 }
@@ -65,10 +65,22 @@ func AddTemplateFuncs(t *template.Template) *template.Template {
 		"replace":     strings.Replace,
 		"split":       strings.Split,
 		"join":        strings.Join,
-		"timeAdd":     func(t time.Time, d string) time.Time { dur, _ := time.ParseDuration(d); return t.Add(dur) },
-		"timeSub":     func(t time.Time, d string) time.Time { dur, _ := time.ParseDuration(d); return t.Add(-dur) },
-		"timeUntil":   time.Until,
-		"timeSince":   time.Since,
+		"timeAdd": func(t time.Time, d string) time.Time {
+			dur, err := time.ParseDuration(d)
+			if err != nil {
+				return t
+			}
+			return t.Add(dur)
+		},
+		"timeSub": func(t time.Time, d string) time.Time {
+			dur, err := time.ParseDuration(d)
+			if err != nil {
+				return t
+			}
+			return t.Add(-dur)
+		},
+		"timeUntil": time.Until,
+		"timeSince": time.Since,
 		"defaultString": func(val, defaultVal string) string {
 			if val == "" {
 				return defaultVal

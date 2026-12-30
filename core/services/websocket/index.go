@@ -269,11 +269,13 @@ func (client *Client) readPump() {
 	}()
 
 	// Set read deadline and pong handler
-	client.Conn.SetReadDeadline(time.Now().Add(60 * time.Second))
+	if err := client.Conn.SetReadDeadline(time.Now().Add(60 * time.Second)); err != nil {
+		utils.Error("Failed to set WebSocket read deadline", utils.LogField{Key: "error", Value: err.Error()})
+		return
+	}
 	client.Conn.SetPongHandler(func(string) error {
 		client.LastSeen = time.Now()
-		client.Conn.SetReadDeadline(time.Now().Add(60 * time.Second))
-		return nil
+		return client.Conn.SetReadDeadline(time.Now().Add(60 * time.Second))
 	})
 
 	for {
@@ -304,9 +306,12 @@ func (client *Client) writePump() {
 	for {
 		select {
 		case message, ok := <-client.Send:
-			client.Conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+			if err := client.Conn.SetWriteDeadline(time.Now().Add(10 * time.Second)); err != nil {
+				utils.Error("Failed to set WebSocket write deadline", utils.LogField{Key: "error", Value: err.Error()})
+				return
+			}
 			if !ok {
-				client.Conn.WriteMessage(websocket.CloseMessage, []byte{})
+				_ = client.Conn.WriteMessage(websocket.CloseMessage, []byte{})
 				return
 			}
 
@@ -316,7 +321,10 @@ func (client *Client) writePump() {
 			}
 
 		case <-ticker.C:
-			client.Conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+			if err := client.Conn.SetWriteDeadline(time.Now().Add(10 * time.Second)); err != nil {
+				utils.Error("Failed to set WebSocket write deadline", utils.LogField{Key: "error", Value: err.Error()})
+				return
+			}
 			if err := client.Conn.WriteMessage(websocket.PingMessage, nil); err != nil {
 				return
 			}

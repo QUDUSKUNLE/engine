@@ -2,9 +2,9 @@ package ex
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -72,7 +72,9 @@ func CalculateEDD(scanDate time.Time, ga string) time.Time {
 }
 
 func toInt(s string) int {
-	var i int
-	fmt.Sscanf(s, "%d", &i)
+	i, err := strconv.Atoi(s)
+	if err != nil {
+		return 0
+	}
 	return i
 }

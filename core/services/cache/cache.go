@@ -184,7 +184,7 @@ func (c *AICache) Delete(ctx context.Context, key string) error {
 	}
 
 	// Also delete from memory cache if exists
-	c.deleteFromMemory(fullKey)
+	_ = c.deleteFromMemory(fullKey)
 	return nil
 }
 

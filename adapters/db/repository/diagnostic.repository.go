@@ -12,7 +12,7 @@ import (
 // Ensure Repository implements DiagnosticCentreRepository
 var _ ports.DiagnosticRepository = (*Repository)(nil)
 
-// AppointmentTxRepository represents a transaction-aware repository
+// DiagnosticTxRepository represents a transaction-aware repository
 type DiagnosticTxRepository struct {
 	*Repository
 	tx pgx.Tx
@@ -117,19 +117,19 @@ func (repo *Repository) UnAssignAdmin(
 }
 
 // BeginTx starts a new transaction
-func (r *Repository) BeginDiagnostic(
+func (repo *Repository) BeginDiagnostic(
 	ctx context.Context,
 ) (ports.DiagnosticTx, error) {
-	if r.pool == nil {
+	if repo.pool == nil {
 		return nil, fmt.Errorf("database connection is not initialized")
 	}
 
-	tx, err := r.pool.BeginTx(ctx, pgx.TxOptions{})
+	tx, err := repo.pool.BeginTx(ctx, pgx.TxOptions{})
 	if err != nil {
 		return nil, fmt.Errorf("failed to begin transaction: %w", err)
 	}
 
-	qtx := r.database.WithTx(tx)
+	qtx := repo.database.WithTx(tx)
 	return &DiagnosticTxRepository{
 		Repository: &Repository{database: qtx},
 		tx:         tx,

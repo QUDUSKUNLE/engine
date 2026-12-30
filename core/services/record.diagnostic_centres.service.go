@@ -47,17 +47,9 @@ func (service *ServicesHandler) CreateMedicalRecord(cont echo.Context) error {
 		return utils.ErrorResponse(http.StatusNotFound, utils.ErrNotFoundDiagnositcCentre, cont)
 	}
 
-	// Parse SharedUntil string to time.Time
-	var sharedUntilTime pgtype.Timestamp
-	if dto.SharedUntil != "" {
-		t, err := time.Parse(time.RFC3339, dto.SharedUntil)
-		if err != nil {
-			t, err = time.Parse("2006-01-02", dto.SharedUntil)
-			if err != nil {
-				return echo.NewHTTPError(http.StatusBadRequest, "Invalid date format. Expected RFC3339 or YYYY-MM-DD")
-			}
-		}
-		sharedUntilTime = pgtype.Timestamp{Time: t, Valid: true}
+	sharedUntilTime, err := parseSharedUntil(dto.SharedUntil)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, "Invalid date format. Expected RFC3339 or YYYY-MM-DD")
 	}
 
 	// Create medical record
@@ -91,55 +83,60 @@ func (service *ServicesHandler) CreateMedicalRecord(cont echo.Context) error {
 		}
 	}
 
-	go func(
-		ctx context.Context,
-		logger echo.Logger,
-		svc *ServicesHandler,
-		recordID string,
-		fileContent []byte,
-	) {
-		defer func() {
-			if r := recover(); r != nil {
-				logger.Errorf("panic in medical record async job: %v", r)
-			}
-		}()
-
-		// File Uploads
-		fileUrl, err := svc.filePort.UploadFile(ctx, fileContent)
-		// service.aiPort.
-		if err != nil {
-			cont.Logger().Errorf("File upload failed for record %s: %v", recordID, err)
-			return
-		}
-
-		// Parse to AI
-		_, err = svc.aiPort.OCR.Parse(ctx, fileContent)
-		if err != nil {
-			fmt.Printf("Error %v", err)
-			return
-		}
-
-		// Update DB with final file URL
-		_, err = svc.recordPort.UpdateFilePath(ctx, db.UpdateFilePathParams{
-			ID:       recordID,
-			FilePath: fileUrl,
-		})
-		if err != nil {
-			cont.Logger().Errorf("Failed to update file path for record %s: %v", recordID, err)
-			return
-		}
-	}(
-		context.Background(),
-		cont.Logger(),
-		service,
-		record.ID,
-		dto.FileUpload.Content,
-	)
+	go service.processMedicalRecordUpload(context.Background(), cont.Logger(), record.ID, dto.FileUpload.Content)
 
 	return utils.ResponseMessage(http.StatusAccepted, map[string]string{
 		"record_id": record.ID,
 		"status":    "File is uploading in the background",
 	}, cont)
+}
+
+func (service *ServicesHandler) processMedicalRecordUpload(
+	ctx context.Context,
+	logger echo.Logger,
+	recordID string,
+	fileContent []byte,
+) {
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Errorf("panic in medical record async job: %v", r)
+		}
+	}()
+
+	fileURL, err := service.filePort.UploadFile(ctx, fileContent)
+	if err != nil {
+		logger.Errorf("File upload failed for record %s: %v", recordID, err)
+		return
+	}
+
+	_, err = service.aiPort.OCR.Parse(ctx, fileContent)
+	if err != nil {
+		fmt.Printf("Error %v", err)
+		return
+	}
+
+	_, err = service.recordPort.UpdateFilePath(ctx, db.UpdateFilePathParams{
+		ID:       recordID,
+		FilePath: fileURL,
+	})
+	if err != nil {
+		logger.Errorf("Failed to update file path for record %s: %v", recordID, err)
+	}
+}
+
+func parseSharedUntil(value string) (pgtype.Timestamp, error) {
+	if value == "" {
+		return pgtype.Timestamp{}, nil
+	}
+
+	t, err := time.Parse(time.RFC3339, value)
+	if err != nil {
+		t, err = time.Parse("2006-01-02", value)
+		if err != nil {
+			return pgtype.Timestamp{}, err
+		}
+	}
+	return pgtype.Timestamp{Time: t, Valid: true}, nil
 }
 
 // GetUploaderMedicalRecord retrieves a single medical record uploaded by a specific uploader.
@@ -225,9 +222,9 @@ func (service *ServicesHandler) UpdateMedicalRecord(cont echo.Context) error {
 	}
 
 	// Handle file upload if provided
-	var fileUrl string
+	var fileURL string
 	if dto.FileUpload.Content != nil {
-		fileUrl, err = service.filePort.UploadFile(ctx, dto.FileUpload.Content)
+		fileURL, err = service.filePort.UploadFile(ctx, dto.FileUpload.Content)
 		if err != nil {
 			cont.Logger().Error("File upload failed:", err)
 			return echo.NewHTTPError(http.StatusUnprocessableEntity, "Failed to upload file")
@@ -249,20 +246,19 @@ func (service *ServicesHandler) UpdateMedicalRecord(cont echo.Context) error {
 		ID:              dto.RecordID.String(),
 		UploaderID:      dto.UploaderID.String(),
 		UploaderAdminID: pgtype.UUID{Bytes: dto.UploaderAdminID, Valid: true},
-		// FilePath:        fileUrl,
-		Title:        dto.Title,
-		DocumentType: dto.DocumentType,
-		DocumentDate: documentDate,
-		FileType:     pgtype.Text{String: dto.FileType, Valid: dto.FileType != ""},
-		ProviderName: pgtype.Text{String: dto.ProviderName, Valid: dto.ProviderName != ""},
-		Specialty:    pgtype.Text{String: dto.Specialty, Valid: dto.Specialty != ""},
-		IsShared:     pgtype.Bool{Bool: dto.IsShared, Valid: true},
-		SharedUntil:  sharedUntilTime,
+		Title:           dto.Title,
+		DocumentType:    dto.DocumentType,
+		DocumentDate:    documentDate,
+		FileType:        pgtype.Text{String: dto.FileType, Valid: dto.FileType != ""},
+		ProviderName:    pgtype.Text{String: dto.ProviderName, Valid: dto.ProviderName != ""},
+		Specialty:       pgtype.Text{String: dto.Specialty, Valid: dto.Specialty != ""},
+		IsShared:        pgtype.Bool{Bool: dto.IsShared, Valid: true},
+		SharedUntil:     sharedUntilTime,
 	}
 
 	// Only update file path if a new file was uploaded
-	if fileUrl != "" {
-		updateParams.FilePath = fileUrl
+	if fileURL != "" {
+		updateParams.FilePath = fileURL
 	}
 
 	// Update the record

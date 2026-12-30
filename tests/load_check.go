@@ -1,4 +1,4 @@
-package api_check_suite
+package apichecksuite
 
 import (
 	"fmt"
@@ -94,8 +94,12 @@ func runLoadTest(url string, numRequests, concurrency int) LoadTestResult {
 			mu.Unlock()
 
 			if resp != nil {
-				io.Copy(io.Discard, resp.Body)
-				resp.Body.Close()
+				if _, err := io.Copy(io.Discard, resp.Body); err != nil {
+					log.Printf("Failed to drain response body: %v", err)
+				}
+				if err := resp.Body.Close(); err != nil {
+					log.Printf("Failed to close response body: %v", err)
+				}
 			}
 		}()
 	}
